@@ -200,8 +200,9 @@ function buildLiturgyHTML(d) {
     if (type === 'second') header = `<h3 class="section-title">✠ SEGUNDA LECTURA</h3><p class="rubric">Lectura de <em>${ref}</em></p>`;
     // Lecciones de la Gran Vigilia: el rito del libro ya trae el título, el Evangelio y sus respuestas; aquí solo va el texto.
     if (type === 'vigil') return `<div class="reading vigil-reading"><p class="rubric">Lectura de <em>${ref}</em></p><div class="scripture-text">${data.text}</div></div>`;
-    if (type === 'gospel' && isPassion) header = `<h3 class="section-title gospel-title">✠ LA PASIÓN</h3><p class="rubric">La Pasión de Nuestro Señor Jesucristo${getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : ''}</p>`;
-    else if (type === 'gospel') header = `<h3 class="section-title gospel-title">✠ SANTO EVANGELIO</h3><p class="rubric">Lectura del Santo Evangelio${getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : ''}</p>`;
+    // El Evangelio lleva SIEMPRE su cita (capítulo y versículos), como las demás lecturas: antes solo decía «según San Mateo».
+    if (type === 'gospel' && isPassion) header = `<h3 class="section-title gospel-title">✠ LA PASIÓN</h3><p class="rubric">La Pasión de Nuestro Señor Jesucristo${getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : ''}, <em>${ref}</em></p>`;
+    else if (type === 'gospel') header = `<h3 class="section-title gospel-title">✠ SANTO EVANGELIO</h3><p class="rubric">Lectura del Santo Evangelio${getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : ''}, <em>${ref}</em></p>`;
     return `
       <div class="reading ${type}-reading">
         ${header}

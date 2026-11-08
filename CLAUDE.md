@@ -69,7 +69,7 @@ ausente del Librito todos los días de todos los años hasta el 20 de septiembre
 5. **Subir el cache-buster.** Los `<script src="js/x.js?v=NN">` de `index.html`
    llevan versión y `sw.js` cachea por URL. Si se tocan los JS y no se sube el
    número, los navegadores con el service worker activo siguen sirviendo el
-   código viejo. Actualmente en `?v=39` (los scripts propios del Misal; `biblia-wrapper.js` sigue en `?v=32`) y `?v=42` (los scripts propios de bcp2019, incluido `daily-office.js`; `biblia-wrapper.js`, compartido con el Misal, sigue en `?v=32`; la hoja de estilo, `?v=8`).
+   código viejo. Actualmente en `?v=39` (los scripts propios del Misal; `biblia-wrapper.js` sigue en `?v=32`) y `?v=43` (los scripts propios de bcp2019, incluido `daily-office.js`; `biblia-wrapper.js`, compartido con el Misal, sigue en `?v=32`; la hoja de estilo, `?v=8`).
 
 ## Fuente litúrgica autorizada (2026-10-04)
 
@@ -291,6 +291,10 @@ sale con título (no se midió cuántos).
   en lecturas ni rúbricas). Comprobado en el XML de 7 Word (Estándar, Renovado, Penitencial, 1662, Ramos, Vigilia y Ceniza de
   2026): 0 líneas del pueblo sin negrita y 0 «Amén.» finales sin negrita. Solo la liturgia del Celebrante; **el Librito no
   cambia** (todo su texto es para el pueblo). Pendiente de criterio: en la forma Estándar el Kyrie sale rotulado Cel. entero.
+- `bcp2019`, **Cita del Evangelio** (2026-11-08, a petición del usuario): el encabezado del Evangelio decía solo «Lectura del
+  Santo Evangelio según San Mateo», sin capítulo ni versículos, a diferencia de las demás lecturas. Ahora lleva la cita
+  («…según San Mateo, Mateo 25:1-13») en la liturgia y en el Word, y en la Pasión del Domingo de Ramos y del Viernes Santo; en el
+  Librito va como «Según San Mateo — Mateo 25:1-13». El Misal de la raíz ya la llevaba.
 - `bcp2019`, **Semana Santa** (2026-11-02): Domingo de Ramos, Jueves, Viernes y Sábado
   Santo llevan su rito del libro en español, **copiado, no traducido**. `bcp2019-tools/
   build-holyweek.js` corta el libro por anclas y genera `bcp2019/js/holyweek-data.js`

@@ -90,14 +90,14 @@ const BCPLibrito = (() => {
       if (isPassion) return `
         <div class="librito-gospel">
           <p class="gospel-ref">✠ LA PASIÓN</p>
-          ${getGospelAuthor(ref) ? `<p class="reading-ref-small">De Nuestro Señor Jesucristo según ${getGospelAuthor(ref)}</p>` : ''}
+          <p class="reading-ref-small">${getGospelAuthor(ref) ? `De Nuestro Señor Jesucristo según ${getGospelAuthor(ref)} — ` : ''}${ref}</p>
           <div class="librito-instruction"><p>Se omiten las respuestas habituales antes y después del Evangelio.</p></div>
           <p class="reading-text">${data.text}</p>
         </div>`;
       return `
         <div class="librito-gospel">
           <p class="gospel-ref">✠ SANTO EVANGELIO</p>
-          ${getGospelAuthor(ref) ? `<p class="reading-ref-small">Según ${getGospelAuthor(ref)}</p>` : ''}
+          <p class="reading-ref-small">${getGospelAuthor(ref) ? `Según ${getGospelAuthor(ref)} — ` : ''}${ref}</p>
           <div class="librito-response"><p>Sacerdote: El Santo Evangelio de nuestro Señor Jesucristo.<br><strong>Pueblo: Gloria a ti, Cristo Señor.</strong></p></div>
           <p class="reading-text">${data.text}</p>
           <div class="librito-response"><p>Sacerdote: El Evangelio del Señor.<br><strong>Pueblo: Te alabamos, Cristo Señor.</strong></p></div>
