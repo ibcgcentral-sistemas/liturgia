@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const LOC_POR_DEFECTO = 'C:/Users/gonza/OneDrive/Desktop/ESCRITORIO/Liturgia/LOC-10-10-23.md';
+const LOC_POR_DEFECTO = 'C:/Users/gonza/OneDrive/Desktop/LOC-10-10-23.md';
 
 // Secciones: [ancla de inicio, ancla de fin (exclusiva; null = hasta una línea concreta), desde la línea N del libro]
 // Cada ancla es el comienzo (trim) de una línea del libro.

@@ -16,7 +16,7 @@ const vm = require('vm');
 
 // Los argumentos solo cuentan al ejecutarlo como script (abajo): test-bcp2019.js lo importa y a él le pasan años
 // (`node test-bcp2019.js 2026 2026`), que no son rutas y dejaban la comparación con el libro saltada en silencio.
-const LOC = process.env.LOC_MD || 'C:/Users/gonza/OneDrive/Desktop/ESCRITORIO/Liturgia/LOC-10-10-23.md';
+const LOC = process.env.LOC_MD || 'C:/Users/gonza/OneDrive/Desktop/LOC-10-10-23.md';
 const EN = process.env.BCP_EN_MD || '';
 
 // Comienzo del texto oficial de cada una en el libro en español.

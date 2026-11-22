@@ -10,7 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const LOC = process.argv[2] || process.env.LOC_MD || 'C:/Users/gonza/OneDrive/Desktop/ESCRITORIO/Liturgia/LOC-10-10-23.md';
+// argv[2] solo cuenta al ejecutarlo directamente: desde test-bcp2019.js es el año («node test-bcp2019.js 2026 2027»), y
+// tomarlo por ruta hacía que el cotejo se saltara en silencio aunque el libro estuviera.
+const LOC = (require.main === module && process.argv[2]) || process.env.LOC_MD || 'C:/Users/gonza/OneDrive/Desktop/LOC-10-10-23.md';
 
 // clave de PREFACES → [primera línea, última línea] del texto, sin el encabezado.
 const RANGOS = {
