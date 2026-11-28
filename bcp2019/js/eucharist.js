@@ -149,11 +149,11 @@ const BCPEucharist = (() => {
     { type: 'R', text: 'Silencio' },
     { type: 'LECTOR', text: 'Señor, en tu misericordia:' },
     { type: 'PUEBLO', text: 'Escucha nuestra oración.' },
-    { type: 'LECTOR', text: 'Te imploramos que conduzcas a las naciones del mundo por el camino de la justicia; y que asimismo guíes y dirijas a sus líderes, para que tu pueblo pueda disfrutar de las bendiciones de la libertad y la paz. Concede que nuestros líderes administren justicia imparcialmente, defiendan la integridad y la verdad, refrenen la maldad y el vicio, y protejan la verdadera religión y virtud.' },
+    { type: 'LECTOR', text: 'Te imploramos que conduzcas a las naciones del mundo por el camino de la justicia; y que asimismo guíes y dirijas a sus líderes, especialmente a N., nuestro Presidente / Soberano / Primer Ministro, para que tu pueblo pueda disfrutar de las bendiciones de la libertad y la paz. Concede que nuestros líderes administren justicia imparcialmente, defiendan la integridad y la verdad, refrenen la maldad y el vicio, y protejan la verdadera religión y virtud.' },
     { type: 'R', text: 'Silencio' },
     { type: 'LECTOR', text: 'Señor, en tu misericordia:' },
     { type: 'PUEBLO', text: 'Escucha nuestra oración.' },
-    { type: 'LECTOR', text: 'Dales gracia, Padre celestial, a todos los Obispos, Sacerdotes y Diáconos, para que, por sus vidas y enseñanzas, proclamen tu verdadera y vivificante Palabra, administrando justa y debidamente tus santos sacramentos. Y a todo tu pueblo dale tu gracia celestial, especialmente a esta Congregación, para que con corazones reverentes y obedientes podamos escuchar y recibir tu Santa Palabra, y servirte en santidad y justicia todos los días de nuestra vida.' },
+    { type: 'LECTOR', text: 'Dales gracia, Padre celestial, a todos los Obispos, Sacerdotes y Diáconos, y especialmente a tus siervos N., nuestro Arzobispo / Obispo / Sacerdote / Diácono, etc., para que, por sus vidas y enseñanzas, proclamen tu verdadera y vivificante Palabra, administrando justa y debidamente tus santos sacramentos. Y a todo tu pueblo dale tu gracia celestial, especialmente a esta Congregación, para que con corazones reverentes y obedientes podamos escuchar y recibir tu Santa Palabra, y servirte en santidad y justicia todos los días de nuestra vida.' },
     { type: 'R', text: 'Silencio' },
     { type: 'LECTOR', text: 'Señor, en tu misericordia:' },
     { type: 'PUEBLO', text: 'Escucha nuestra oración.' },
@@ -161,11 +161,11 @@ const BCPEucharist = (() => {
     { type: 'R', text: 'Silencio' },
     { type: 'LECTOR', text: 'Señor, en tu misericordia:' },
     { type: 'PUEBLO', text: 'Escucha nuestra oración.' },
-    { type: 'LECTOR', text: 'Te pedimos en tu bondad, oh Señor, que consueles y sostengas a todos los que en esta vida transitoria se encuentran en problemas, aflicciones, necesidades, enfermedades o cualquier otra adversidad.' },
+    { type: 'LECTOR', text: 'Te pedimos en tu bondad, oh Señor, que consueles y sostengas a todos los que en esta vida transitoria se encuentran en problemas, aflicciones, necesidades, enfermedades o cualquier otra adversidad [especialmente _____].' },
     { type: 'R', text: 'Silencio' },
     { type: 'LECTOR', text: 'Señor, en tu misericordia:' },
     { type: 'PUEBLO', text: 'Escucha nuestra oración.' },
-    { type: 'LECTOR', text: 'Recordamos ante Ti a todos tus siervos que han partido de esta vida en tu fe y temor, para que se cumpla tu voluntad en ellos; y te pedimos que nos des la gracia de seguir los buenos ejemplos de todos tus santos, para que podamos compartir con ellos en tu reino celestial.' },
+    { type: 'LECTOR', text: 'Recordamos ante Ti a todos tus siervos que han partido de esta vida en tu fe y temor, [especialmente _____,] para que se cumpla tu voluntad en ellos; y te pedimos que nos des la gracia de seguir los buenos ejemplos de [N., y] todos tus santos, para que podamos compartir con ellos en tu reino celestial.' },
     { type: 'R', text: 'Silencio' },
     { type: 'LECTOR', text: 'Señor, en tu misericordia:' },
     { type: 'PUEBLO', text: 'Escucha nuestra oración.' },
@@ -244,10 +244,32 @@ const BCPEucharist = (() => {
   ];
 
   // ── LA ORACIÓN DEL SEÑOR ──────────────────────────────────────────────────
+  // La invitación la DICE el Celebrante (LOC l. 3046-3047, «Luego el Celebrante dice»): iba marcada como rúbrica y salía
+  // entre paréntesis, como si fuera una indicación.
   const LORDS_PRAYER_DATA = [
-    { type: 'R', text: 'Y ahora, orando como Nuestro Salvador Jesucristo nos enseñó, nos atrevemos a decir:' },
+    { type: 'CEL', text: 'Y ahora, orando como Nuestro Salvador Jesucristo nos enseñó, nos atrevemos a decir:' },
     { type: 'TODOS', text: 'Padre Nuestro que estás en el cielo, santificado sea tu Nombre, venga tu reino, hágase tu voluntad, en la tierra como en el cielo. Danos hoy nuestro pan de cada día. Perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden. No nos dejes caer en tentación y líbranos del mal. Porque tuyo es el reino, tuyo es el poder, y tuya es la gloria, ahora y por siempre. Amén.' },
   ];
+
+  // ── EL EMBOLISMO (decisión del usuario, 2026-11-27) ─────────────────────
+  // El BCP 2019 no lo trae. Copiado del Misal Anglicano impreso del usuario (p. 161, «Comunión»; cotejado con la imagen de
+  // la página): allí el Padrenuestro termina en «líbranos del mal», sigue el embolismo y la doxología va aparte, en negrita
+  // cursiva, que aquí es la respuesta del pueblo. De la rúbrica intercalada «(se signa con + la paterna)» no se imprime
+  // nada: la rúbrica de arriba ya pide signarse.
+  // CAMBIO DEL USUARIO (2026-11-27) respecto del impreso: donde el Misal dice «y por la intercesión de la Bendita…», aquí
+  // se dice «y reconociendo la vida santa de la Bendita…». No restituir «intercesión».
+  const EMBOLISM_DATA = [
+    { type: 'R', text: 'El Celebrante, tomando la patena y signándose él mismo con la señal de la cruz, dice el embolismo, antes de partir la Hostia consagrada.' },
+    { type: 'CEL', text: 'Líbranos, te suplicamos, oh Señor, de todos los males, pasados, presentes y futuros, y reconociendo la vida santa de la Bendita y Gloriosa Siempre Virgen María Madre de Dios, con los Benditos Apóstoles Pedro y Pablo, y con Andrés, y con todos los Santos, nos des la paz en nuestros días, para que ayudados por tu misericordia, vivamos siempre libres de pecado y protegidos de toda perturbación.' },
+    { type: 'PUEBLO', text: 'Porque tuyo es el Reino, el Poder y la Gloria por siempre jamás.' },
+  ];
+  // El Padrenuestro al que sigue el embolismo: sin su doxología, para que no se diga dos veces.
+  const DOXOLOGY = ' Porque tuyo es el reino, tuyo es el poder, y tuya es la gloria, ahora y por siempre. Amén.';
+  const LORDS_PRAYER_BEFORE_EMBOLISM_DATA = LORDS_PRAYER_DATA.map(i => {
+    if (i.type !== 'TODOS') return i;
+    if (!i.text.endsWith(DOXOLOGY)) throw new Error('El Padrenuestro ya no termina en su doxología: revisar el embolismo.');
+    return { type: i.type, text: i.text.slice(0, -DOXOLOGY.length) };
+  });
 
   // ── LA FRACCIÓN (con variante de Cuaresma, sin Aleluya) ─────────────────
   const FRACTION_DATA = [
@@ -316,8 +338,8 @@ const BCPEucharist = (() => {
     { type: 'R', text: 'En la Orden de 1662, la Distribución de la Comunión ocurre aquí. Luego se dice el Padre Nuestro. El resto de la Oración de Consagración sigue al Padrenuestro como una Oración Post Comunión alternativa.' },
   ];
   const CONSECRATION_1662_B_DATA = PRAYER_OF_CONSECRATION_DATA.slice(CONSECRATION_1662_SPLIT);
-  // El Padrenuestro del comienzo (sin la rúbrica con que lo introduce la Eucaristía).
-  const LORDS_PRAYER_TEXT_DATA = LORDS_PRAYER_DATA.filter(i => i.type !== 'R');
+  // El Padrenuestro del comienzo (sin la invitación con que lo introduce la Eucaristía).
+  const LORDS_PRAYER_TEXT_DATA = LORDS_PRAYER_DATA.filter(i => i.type === 'TODOS');
 
   // ── VERSIONES EN TEXTO PLANO ─────────────────────────────────────────────
   // El Librito del Pueblo (librito-pueblo.js) necesita el texto sin el HTML de
@@ -333,6 +355,13 @@ const BCPEucharist = (() => {
     PRAYER_OF_CONSECRATION_1662_A: plainOf(CONSECRATION_1662_A_DATA),
     PRAYER_OF_CONSECRATION_1662_B: plainOf(CONSECRATION_1662_B_DATA),
     HUMBLE_ACCESS: plainOf(HUMBLE_ACCESS_DATA),
+    CREED: plainOf(CREED_DATA),
+    CONFESSION: plainOf(CONFESSION_DATA),
+    LORDS_PRAYER: plainOf(LORDS_PRAYER_DATA),
+    LORDS_PRAYER_BEFORE_EMBOLISM: plainOf(LORDS_PRAYER_BEFORE_EMBOLISM_DATA),
+    EMBOLISM: plainOf(EMBOLISM_DATA),
+    GLORIA: plainOf(GLORIA_DATA),
+    SURSUM_CORDA: plainOf(SURSUM_CORDA_DATA),
     ADMINISTRATION: plainOf(ADMINISTRATION_DATA),
     POST_COMMUNION: plainOf(POST_COMMUNION_DATA),
   });
@@ -368,6 +397,8 @@ const BCPEucharist = (() => {
     SANCTUS: render(SANCTUS_DATA),
     PRAYER_OF_CONSECRATION: render(PRAYER_OF_CONSECRATION_DATA),
     LORDS_PRAYER: render(LORDS_PRAYER_DATA),
+    LORDS_PRAYER_BEFORE_EMBOLISM: render(LORDS_PRAYER_BEFORE_EMBOLISM_DATA),
+    EMBOLISM: render(EMBOLISM_DATA),
     FRACTION: render(FRACTION_DATA),
     FRACTION_LENT: render(FRACTION_LENT_DATA),
     HUMBLE_ACCESS: render(HUMBLE_ACCESS_DATA),

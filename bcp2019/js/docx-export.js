@@ -205,7 +205,7 @@ const BCPDocxExport = (() => {
         const date = el.querySelector('.feast-date')?.textContent?.trim() || '';
         const meta = Array.from(el.querySelectorAll('.feast-meta span')).map(s => s.textContent.trim()).join('   ·   ');
 
-        paras.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '✠   SANTA EUCARISTÍA — TEXTO ESTÁNDAR ANGLICANO   ✠', bold: true, size: 22, color: C_RUB, font: FONT })], spacing: { before: 200, after: 200 } }));
+        paras.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '✠   ' + (rootEl.querySelector('.cover-subtitle')?.textContent?.trim() || 'Santa Eucaristía').toUpperCase() + '   ✠', bold: true, size: 22, color: C_RUB, font: FONT })], spacing: { before: 200, after: 200 } }));
         paras.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: name.toUpperCase(), bold: true, size: SZ_XL, color: C_INK, font: FONT })], spacing: { before: 0, after: 100 } }));
         paras.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: date, italics: true, size: 22, color: C_META, font: FONT })], spacing: { before: 0, after: 80 } }));
         paras.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: meta, size: 18, color: C_META, font: FONT })], border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: C_ACCENT, space: 8 } }, spacing: { before: 0, after: 400 } }));

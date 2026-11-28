@@ -69,7 +69,7 @@ ausente del Librito todos los días de todos los años hasta el 20 de septiembre
 5. **Subir el cache-buster.** Los `<script src="js/x.js?v=NN">` de `index.html`
    llevan versión y `sw.js` cachea por URL. Si se tocan los JS y no se sube el
    número, los navegadores con el service worker activo siguen sirviendo el
-   código viejo. Actualmente en `?v=39` (los scripts propios del Misal; `biblia-wrapper.js` sigue en `?v=32`) y `?v=43` (los scripts propios de bcp2019, incluido `daily-office.js`; `biblia-wrapper.js`, compartido con el Misal, sigue en `?v=32`; la hoja de estilo, `?v=8`).
+   código viejo. Actualmente en `?v=39` (los scripts propios del Misal; `biblia-wrapper.js` sigue en `?v=32`) y `?v=50` (los scripts propios de bcp2019, incluido `daily-office.js`; `biblia-wrapper.js`, compartido con el Misal, sigue en `?v=32`; la hoja de estilo, `?v=9`).
 
 ## Fuente litúrgica autorizada (2026-10-04)
 
@@ -409,6 +409,50 @@ sale con título (no se midió cuántos).
   pasajes con un espacio de más («el buey , y»; `test-bcp2019.js` 2e vigila las 1.915 citas); quedan **erratas de la
   Biblia cargada que no se tocan** porque arreglarlas sería adivinar el texto: «bestias bestias» (Jr 7:20), «que que»
   (2 Ts 1:8 y 2:4), «Efraím Efraím» (Is 9:20, falta un «y») y «[]» vacío (1 S 13:1).
+- `bcp2019`, **Aleluya antes del Evangelio** (2026-11-22, a petición del usuario): el libro (LOC l. 2775-2776) solo dice «Un
+  salmo, himno o canto de alabanza apropiado puede seguir a cada lectura. Todos de pie…», sin texto ni versículo. Se imprime
+  «¡Aleluya! ¡Aleluya! ¡Aleluya!» (Todos) con una rúbrica redactada por este proyecto («Todos de pie. Puede cantarse el Aleluya
+  u otro canto de alabanza apropiado antes del Evangelio.») y, desde el 2026-11-27 (**decisión del usuario: «en el aleluya
+  debe incluirse una línea del evangelio»**), dentro va una **línea del Evangelio que se lee** (Lector, con su cita) y se
+  repite la aclamación. `bcp2019/js/alleluia.js` dice QUÉ versículo de cada una de las 362 citas (263 versículos) y cómo se
+  recorta (quitar «Y les dijo:»); el texto sale de la Biblia de Jerusalén sin cambiar palabras. **La elección es de este
+  proyecto, no de un libro litúrgico ni la ha revisado un liturgista**: se puede cambiar cualquier renglón. Al recortar,
+  cuidado con las negaciones: en Mc 10:45 quitar «que tampoco» decía lo contrario del Evangelio (se corrigió antes de
+  publicar). Se esquivaron erratas de la Biblia cargada (Jn 10:27 «ellas mi siguen», 11:25 sin punto, 12:32 «levando»,
+  18:37 «para est», Lc 19:38 sin «¡»), que **siguen en el texto de las lecturas**. `test-bcp2019.js` 18 exige versículo
+  para cada cita, dentro del Evangelio que se imprime, sin cambiar palabras y sin quitar negaciones. En Cuaresma y Semana Santa
+  (`isLent`, como la Fracción) se omite y sale «En Cuaresma se omite el Aleluya.»; la Pasión (Ramos) no lleva nada, y la Vigilia usa
+  su propia Aclamación Pascual. Está en la liturgia, el Librito y el Word (`fmtReading` de `app.js`, `fmtGospel` de
+  `librito-pueblo.js`); cubre también los Evangelios de las ferias del Oficio Diario. **Si el usuario quiere un versículo del día
+  hay que traerlo de una fuente: no se inventa.** `test-bcp2019.js` 6d lo vigila día a día (se mutó a propósito: sin las tres
+  repeticiones y con el Aleluya también en Cuaresma; detectó las dos).
+- `bcp2019`, **título del Gloria** (2026-11-22, a petición del usuario): el encabezado impreso era el latín «GLORIA IN EXCELSIS»;
+  ahora es «EL GLORIA EN LAS ALTURAS», como lo titula el libro en español (LOC l. 2730), en la liturgia, el orden de 1662 y el Librito.
+  Las rúbricas de omisión («se omite el Gloria in excelsis», `utils.js`) **no se tocaron** y siguen con el nombre latino;
+  `test-bcp2019.js` 1j, 13 y 14 buscan ya el título nuevo.
+- `bcp2019`, **partes faltantes, embolismos y repeticiones** (2026-11-27, a petición del usuario): **«El Señor esté con
+  ustedes» antes del Evangelio no está en el libro** (en las dos formas lo trae solo ante la Colecta y el Sursum Corda; LOC
+  l. 2775-2781 y 3276-3281), y **tampoco hay embolismo tras el Padrenuestro** (sigue la Fracción). El usuario decidió
+  después añadir los dos (ver *Decisiones ya tomadas*). Lo que faltaba o estaba mal, ya corregido con texto del libro: el anuncio
+  «El Santo Evangelio de nuestro Señor Jesucristo según…» (y el de la Pasión) salía como rúbrica con otra redacción; ahora es
+  línea del Diác. y el encabezado deja solo la cita (sustituye a lo dicho en «Cita del Evangelio»); la invitación al
+  Padrenuestro salía como rúbrica; las Oraciones de los Fieles del Estándar habían perdido los huecos para nombres; al
+  Librito le faltaban «El Señor esté con ustedes» del Sursum Corda, «Oremos», «Palabra del Señor / Demos gracias a Dios» y la
+  invitación al Padrenuestro. Repeticiones quitadas: títulos dobles (Ceniza, Vigilia), «Nos arrodillamos» dos veces en el
+  Librito, la rúbrica de la Exhortación en el Renovado y, en el Librito de 1662, el Credo y la Confesión con rúbricas,
+  etiquetas y la Absolución, luego anunciada otra vez. En el Renovado se reclasificaron en `build-holyweek.js` líneas habladas
+  que iban como rúbrica y al revés («El SANCTUS» salía pegado a lo que dice el Celebrante). `test-bcp2019.js` 16 lo vigila.
+  **Segunda ronda, mismo día:** el usuario **decidió que antes de cada Evangelio se diga «El Señor esté con ustedes / Y con
+  tu espíritu»** (ver *Decisiones ya tomadas*) y que **ningún desplegable arme una liturgia incoherente**. `opcionesDelDia()`
+  (`app.js`) desactiva lo que ese día o con esa forma no tiene efecto (1662 en el Renovado y en los días de rito propio;
+  Kyrie/Trisagio donde no hay Kyrie; la forma el Viernes Santo), explica por qué (`#options-note`), recuerda lo elegido y
+  solo muestra el selector de la Vigilia el Sábado Santo; `test-bcp2019.js` 17 exige que lo no elegible no cambie nada, que
+  lo elegible cambie y que ninguna combinación repita partes. Además: el Evangelio de la Entrada Triunfal (Ramos) sale con
+  evangelista y texto del año (antes «según ______», tres citas y sin texto); la rúbrica del Renovado que ofrece la
+  Exhortación solo sale si viene después; en el Renovado lo que dice todo el pueblo (Credo, confesión, Sanctus,
+  Padrenuestro…) va como «Todos», en negrita en el Word; y la cabecera del Word nombra la forma elegida.
+  **Sin hacer:** el Estándar no imprime las alternativas «o» del libro (invitación corta a la confesión, segunda fórmula de
+  la Fracción, «Aquí tienen al Cordero de Dios», otros Kyries y despedidas); el Renovado sí las imprime todas.
 - Código muerto inocuo: `takeProper()` en `app.js`, el alias `ordinaryFeria` en
   `propers.js`, `circumcision` y `getSundaysAfterPentecostLabel()` en `bcp2019`.
 
@@ -482,6 +526,20 @@ No volver a plantearlas salvo que él las reabra:
   domingos («para celebrar el domingo…», opcional) y los Hanc igitur de las Misas rituales (bautismo, confirmación, primera
   comunión, matrimonio, exequias), que el calendario no emite; tampoco la Oración de Humilde Acceso que el Misal pone antes de
   «He aquí el Cordero». Comprobado con 336 generaciones (4 ritos × 3 idiomas × 7 días × con/sin casilla).
+- **Saludo antes del Evangelio en el BCP 2019** (2026-11-27): antes de **cada** Evangelio (también el de la Entrada
+  Triunfal y el de la Vigilia) se dice «El Señor esté con ustedes. / Y con tu espíritu.», en la liturgia, el Librito y el
+  Word, aunque el libro de la ACNA no lo trae ahí. La Pasión no lo lleva (el libro manda omitir las respuestas habituales).
+  No quitarlo por «no estar en el libro»; `test-bcp2019.js` 16 lo vigila.
+- **Embolismo en el BCP 2019** (2026-11-27): tras el Padrenuestro de la Eucaristía, en las dos formas, en la liturgia, el
+  Librito y el Word, aunque el libro de la ACNA no lo trae. El texto y la rúbrica se copiaron del **Misal Anglicano impreso,
+  p. 161** (no del de `canon.js`, que tiene otra redacción), con **un cambio de redacción mandado por el usuario**: en vez
+  de «y por la intercesión de la Bendita…» dice **«y reconociendo la vida santa de la Bendita…»** (de las dos colocaciones
+  que se le mostraron eligió antes de los nombres; por eso no lleva «de ellos»). No restituir «intercesión». Como allí, el Padrenuestro termina en «líbranos del mal» y la
+  doxología va tras el embolismo, para no decirla dos veces. La doxología se da al **Pueblo** porque el impreso la pone
+  aparte en negrita cursiva (no la rotula; la conversión a texto pierde esa marca). No se imprime la rúbrica intercalada
+  «(se signa con + la paterna)». **No va** en el orden de 1662 (su Padrenuestro sigue a la Comunión y no hay Fracción), ni
+  el Viernes Santo ni en el rito del día del Sábado Santo, que conservan el texto de su rito. `EMBOLISM_DATA`
+  (`eucharist.js`); `test-bcp2019.js` 16.
 - **Gloria**: uso tradicional. Se omite desde Septuagésima (domingos de
   Pre-Cuaresma incluidos) y en el Domingo de Ramos.
 - **Gloria en el BCP 2019** (2026-11-02): se omite en **Adviento**, Cuaresma y

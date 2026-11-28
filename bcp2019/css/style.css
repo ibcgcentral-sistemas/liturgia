@@ -106,6 +106,8 @@ body {
 }
 
 .control-group { display: flex; flex-direction: column; gap: 0.5rem; }
+.control-group select:disabled { opacity: 0.5; cursor: not-allowed; }
+.options-note { margin: 0 0 1rem; font-size: 0.85rem; opacity: 0.8; }
 
 .control-group label {
   font-size: 0.8rem;

@@ -51,6 +51,25 @@ const BCPLibrito = (() => {
     return html + (open ? '</div>' : '');
   }
 
+  // El diálogo del Sursum Corda, desde «El Señor esté con ustedes» (faltaba en el Librito: empezaba en «Levantemos el
+  // corazón»). Sale de los mismos arreglos que la liturgia; el último parlamento del Celebrante (la introducción del
+  // Prefacio) no va, porque no lo responde el pueblo.
+  function sursumHtml() {
+    const dialogo = plainItems('SURSUM_CORDA', 'CEL', 'PUEBLO').slice(0, -1);
+    return `<div class="librito-response"><p>${dialogo.map(i => (i.type === 'CEL' ? celLine : puebloLine)(i.text)).join('<br>')}</p></div>`;
+  }
+
+  // La salutación de la Colecta del Día completa, con su «Oremos» (que faltaba en el Librito).
+  const saludoColectaHtml = '<div class="librito-response"><p><strong>Celebrante: El Señor esté con ustedes.</strong><br><strong>Pueblo: Y con tu espíritu.</strong><br><strong>Celebrante: Oremos.</strong></p></div>';
+
+  // El embolismo tras el Padrenuestro, de los mismos arreglos que la liturgia: lo dice el Celebrante y el pueblo responde
+  // con la doxología.
+  function embolismoHtml() {
+    const [dicho] = plainItems('EMBOLISM', 'CEL'), [respuesta] = plainItems('EMBOLISM', 'PUEBLO');
+    return `<h3>EL EMBOLISMO</h3>
+        <div class="librito-response"><p>Celebrante: ${dicho.text}<br>${puebloLine(respuesta.text)}</p></div>`;
+  }
+
   function generateLibrito(state) {
     const { date, dayInfo, readings, firstReading, secondReading, gospel, psalmVerses, psalmAnt, collect, preface, borrowedFromSunday } = state;
     const dateStr = formatLiturgyDate(date);
@@ -77,28 +96,42 @@ const BCPLibrito = (() => {
 
     const fmtReading = (ref, data, label) => {
       if (!data) return '';
+      // La respuesta del pueblo tras la lectura (igual que app.js). Las lecciones de la Vigilia ('LECCIÓN') no la llevan.
+      const respuesta = (label === 'LECCIÓN' || label === 'EVANGELIO DE LA ENTRADA') ? '' : '<div class="librito-response"><p>Lector: Palabra del Señor.<br><strong>Pueblo: Demos gracias a Dios.</strong></p></div>';
       return `
         <div class="librito-reading">
           <p class="reading-ref">${label}</p>
           <p class="reading-ref-small">${ref}</p>
           <p class="reading-text">${data.text}</p>
+          ${respuesta}
         </div>`;
     };
 
     const fmtGospel = (ref, data) => {
       if (!data) return '';
+      const segun = getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : '';
       if (isPassion) return `
         <div class="librito-gospel">
           <p class="gospel-ref">✠ LA PASIÓN</p>
-          <p class="reading-ref-small">${getGospelAuthor(ref) ? `De Nuestro Señor Jesucristo según ${getGospelAuthor(ref)} — ` : ''}${ref}</p>
+          <p class="reading-ref-small">${ref}</p>
+          <div class="librito-response"><p>Sacerdote: La Pasión de Nuestro Señor Jesucristo${segun}.</p></div>
           <div class="librito-instruction"><p>Se omiten las respuestas habituales antes y después del Evangelio.</p></div>
           <p class="reading-text">${data.text}</p>
         </div>`;
+      // Aleluya antes del Evangelio (igual que app.js): la aclamación con la línea del Evangelio dentro; se omite en
+      // Cuaresma y Semana Santa.
+      const triple = '<strong>Todos: ¡Aleluya! ¡Aleluya! ¡Aleluya!</strong>';
+      const linea = data.alleluia ? `<br>Lector: ${data.alleluia.text} <em>(${translateBibleReference(data.alleluia.ref)})</em><br>${triple}` : '';
+      const aleluya = isLent
+        ? '<div class="librito-instruction"><p>En Cuaresma se omite el Aleluya.</p></div>'
+        : `<div class="librito-instruction"><p>Todos de pie. Puede cantarse el Aleluya u otro canto de alabanza apropiado antes del Evangelio.</p></div>
+        <div class="librito-response librito-alleluia"><p>${triple}${linea}</p></div>`;
       return `
+        ${aleluya}
         <div class="librito-gospel">
           <p class="gospel-ref">✠ SANTO EVANGELIO</p>
-          <p class="reading-ref-small">${getGospelAuthor(ref) ? `Según ${getGospelAuthor(ref)} — ` : ''}${ref}</p>
-          <div class="librito-response"><p>Sacerdote: El Santo Evangelio de nuestro Señor Jesucristo.<br><strong>Pueblo: Gloria a ti, Cristo Señor.</strong></p></div>
+          <p class="reading-ref-small">${ref}</p>
+          <div class="librito-response"><p>Sacerdote: El Señor esté con ustedes.<br><strong>Pueblo: Y con tu espíritu.</strong><br>Sacerdote: El Santo Evangelio de nuestro Señor Jesucristo${segun}.<br><strong>Pueblo: ¡Gloria a ti, Cristo Señor!</strong></p></div>
           <p class="reading-text">${data.text}</p>
           <div class="librito-response"><p>Sacerdote: El Evangelio del Señor.<br><strong>Pueblo: Te alabamos, Cristo Señor.</strong></p></div>
         </div>`;
@@ -189,7 +222,6 @@ const BCPLibrito = (() => {
       <section class="librito-section">
         <h2>✠ PREFACIO: ${pf ? pf.title.toUpperCase() : 'PREFACIO COMÚN'}</h2>
         ${rat('renewedSursum', prefacioLibrito)}
-        <div class="librito-instruction"><p><strong>Nos arrodillamos.</strong> Comienza la Oración de Consagración.</p></div>
       </section>
 
       <section class="librito-section warning">
@@ -202,7 +234,8 @@ const BCPLibrito = (() => {
 
       <section class="librito-section">
         <h2>✠ EL PADRENUESTRO</h2>
-        ${rat('renewedLordsPrayer')}
+        ${BCPHolyWeek.renderLibrito('renewedLordsPrayer', '', null, null, { sinTitulo: true, cortarEn: DOXOLOGIA_RENOVADO })}
+        ${embolismoHtml()}
 
         <h3>LA FRACCIÓN</h3>
         <div class="librito-response">
@@ -263,10 +296,7 @@ const BCPLibrito = (() => {
 
       <section class="librito-section">
         <h2>✠ PREFACIO: ${pf ? pf.title.toUpperCase() : 'PREFACIO COMÚN'}</h2>
-        <div class="librito-response">
-          <p><strong>Celebrante: Levantemos el corazón.</strong><br><strong>Pueblo: Lo tenemos levantado hacia el Señor.</strong><br>
-          <strong>Celebrante: Demos gracias al Señor nuestro Dios.</strong><br><strong>Pueblo: Es justo darle gracias y alabanza.</strong></p>
-        </div>
+        ${sursumHtml()}
         <div class="librito-instruction"><p>El Celebrante continúa con el Prefacio propio del día, y todos cantan o recitan:</p></div>
       </section>
 
@@ -275,7 +305,6 @@ const BCPLibrito = (() => {
         <div class="librito-text">
           <p>Santo, Santo, Santo es el Señor, Dios del universo, llenos están el cielo y la tierra de tu gloria. Hosanna en el cielo. Bendito el que viene en el Nombre del Señor. Hosanna en el cielo.</p>
         </div>
-        <div class="librito-instruction"><p><strong>Nos arrodillamos.</strong> Comienza la Oración de Consagración.</p></div>
       </section>
 
       <section class="librito-section warning">
@@ -288,9 +317,11 @@ const BCPLibrito = (() => {
 
       <section class="librito-section">
         <h2>✠ EL PADRENUESTRO</h2>
+        <div class="librito-response"><p>${celLine(plainItems('LORDS_PRAYER', 'CEL')[0].text)}</p></div>
         <div class="librito-text">
-          <p>Padre Nuestro que estás en el cielo, santificado sea tu Nombre, venga tu reino, hágase tu voluntad, en la tierra como en el cielo. Danos hoy nuestro pan de cada día. Perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden. No nos dejes caer en tentación y líbranos del mal. Porque tuyo es el reino, tuyo es el poder, y tuya es la gloria, ahora y por siempre. Amén.</p>
+          <p>${plainItems('LORDS_PRAYER_BEFORE_EMBOLISM', 'TODOS')[0].text}</p>
         </div>
+        ${embolismoHtml()}
 
         <h3>LA FRACCIÓN</h3>
         <div class="librito-response">
@@ -349,9 +380,9 @@ const BCPLibrito = (() => {
     };
 
     // Oración de los Fieles: en el Texto Antiguo Renovado el libro trae la letanía completa (con las respuestas del pueblo).
-    const prayersLibrito = `<section class="librito-section">
+    const prayersLibrito = conExhortacion => `<section class="librito-section">
         <h2>✠ ORACIÓN DE LOS FIELES</h2>
-        ${renewed ? rat('renewedPrayers') : `<div class="librito-instruction"><p>Un Lector dirige las peticiones. Después de cada una:</p></div>
+        ${renewed ? BCPHolyWeek.renderLibrito('renewedPrayers', '', null, null, { sinTitulo: true, sin: conExhortacion ? [] : [RUBRICA_EXHORTACION] }) : `<div class="librito-instruction"><p>Un Lector dirige las peticiones. Después de cada una:</p></div>
         <div class="librito-response"><p><strong>Lector: Señor, en tu misericordia:</strong><br><strong>Pueblo: Escucha nuestra oración.</strong></p></div>`}
       </section>`;
 
@@ -361,6 +392,9 @@ const BCPLibrito = (() => {
         ${psalmVerses && psalmVerses.length && readings ? fmtPsalm(translateBibleReference(readings.psalm), psalmVerses, psalmAnt) : ''}
         ${secondReading && readings && readings.second ? fmtReading(translateBibleReference(readings.second), secondReading, 'SEGUNDA LECTURA') : ''}
         ${gospel && readings ? fmtGospel(translateBibleReference(readings.gospel), gospel) : ''}`;
+
+    // Ramos: de las tres citas del libro sale solo el Evangelio de la Entrada Triunfal del año que toca (igual que app.js).
+    const leerPalmas = ref => (isPalm && ref === palmGospel(dayInfo).ref && state.vigilTexts && state.vigilTexts[ref]) ? fmtReading(translateBibleReference(ref), state.vigilTexts[ref], 'EVANGELIO DE LA ENTRADA') : '';
 
     // Viernes y Sábado Santo: sin Eucaristía; rito propio (BCPHolyWeek, texto del libro en español).
     const noEucharist = noEucharistNotice(dayInfo);
@@ -383,12 +417,12 @@ const BCPLibrito = (() => {
 
       <section class="librito-section">
         <h2>✠ EL SERVICIO DE LAS LECTURAS</h2>
-        ${BCPHolyWeek.renderLibrito('easterVigilReadings', '', leerVigilia)}
+        ${BCPHolyWeek.renderLibrito('easterVigilReadings', '', leerVigilia, null, { sinTitulo: true })}
       </section>
 
       <section class="librito-section">
         <h2>✠ LA ACLAMACIÓN PASCUAL Y LA PALABRA</h2>
-        ${BCPHolyWeek.renderLibrito('easterVigilWord', '', leerVigilia)}
+        ${BCPHolyWeek.renderLibrito('easterVigilWord', '', leerVigilia, null, { sinTitulo: true })}
       </section>
 
       <section class="librito-section">
@@ -397,12 +431,11 @@ const BCPLibrito = (() => {
         : state.baptism === 'baptismConf' ? `<h2>✠ EL SANTO BAUTISMO CON CONFIRMACIÓN, RECEPCIÓN Y REAFIRMACIÓN</h2>
         ${BCPHolyWeek.renderLibrito('easterVigilBaptismConf')}
         ${BCPHolyWeek.renderLibrito('easterVigilContinues')}`
-        : `<h2>✠ RENOVACIÓN DE LOS VOTOS BAUTISMALES</h2>
-        ${BCPHolyWeek.renderLibrito('easterVigilRenewal')}
+        : `${BCPHolyWeek.renderLibrito('easterVigilRenewal')}
         ${BCPHolyWeek.renderLibrito('easterVigilContinues')}`}
       </section>
 
-      ${state.baptism === 'baptism' ? '' : prayersLibrito}
+      ${state.baptism === 'baptism' ? '' : prayersLibrito(false)}
 
       ${libritoEndHtml({ preface: BCPPropers.PREFACES.easter, vigil: true, sinConfesion: state.baptism === 'baptism' })}`;
       return `
@@ -427,7 +460,8 @@ const BCPLibrito = (() => {
     // El Texto Estándar en el orden de 1662 (LOC l. 3706-3736): los textos salen de los MISMOS arreglos que la liturgia (sin HTML), de modo que no
     // pueden divergir. La Exhortación y la Bendición las dice el Celebrante: aquí solo se indica.
     if (order1662) {
-      const plano = html => String(html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      const plano = html => String(html).replace(/<span class="lit-label">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      const delPueblo = pieza => plainItems(pieza, 'TODOS').map(i => i.text).join(' ');
       const pf = preface;
       const [invitacion, ...formulas] = plainItems('ADMINISTRATION', 'CEL').map(i => i.text);
       return `
@@ -454,7 +488,7 @@ const BCPLibrito = (() => {
 
       <section class="librito-section">
         <h2>✠ LA COLECTA DEL DÍA</h2>
-        <div class="librito-response"><p><strong>Celebrante: El Señor esté con ustedes.</strong><br><strong>Pueblo: Y con tu espíritu.</strong></p></div>
+        ${saludoColectaHtml}
         <div class="librito-text"><p>${collect}</p></div>
         ${state.collectBorrowed ? '<div class="librito-instruction"><p>Hoy se repite la Colecta del Domingo o fiesta correspondiente.</p></div>' : ''}
       </section>
@@ -473,7 +507,7 @@ const BCPLibrito = (() => {
       <section class="librito-section">
         <h2>✠ EL CREDO NICENO</h2>
         <div class="librito-instruction"><p><strong>Nos ponemos de pie.</strong> Todos juntos:</p></div>
-        <div class="librito-text"><p>${plano(BCPEucharist.CREED)}</p></div>
+        <div class="librito-text"><p>${delPueblo('CREED')}</p></div>
         <div class="librito-instruction"><p><strong>Nos sentamos</strong> para el Sermón.</p></div>
       </section>
 
@@ -483,7 +517,7 @@ const BCPLibrito = (() => {
         <div class="librito-response"><p>${celLine(plainItems('OFFERTORY_SENTENCE', 'CEL')[0].text)}<br>${puebloLine(plainItems('OFFERTORY_SENTENCE', 'PUEBLO')[0].text)}</p></div>
       </section>
 
-      ${prayersLibrito}
+      ${prayersLibrito(true)}
 
       <section class="librito-section">
         <h2>✠ LA EXHORTACIÓN</h2>
@@ -493,16 +527,13 @@ const BCPLibrito = (() => {
       <section class="librito-section">
         <h2>✠ CONFESIÓN Y ABSOLUCIÓN</h2>
         <div class="librito-instruction"><p><strong>Nos arrodillamos si podemos.</strong> Todos juntos:</p></div>
-        <div class="librito-text"><p>${plano(BCPEucharist.CONFESSION)}</p></div>
+        <div class="librito-text"><p>${delPueblo('CONFESSION')}</p></div>
         <div class="librito-instruction"><p>El Celebrante pronuncia la Absolución y las Palabras Reconfortantes.</p></div>
       </section>
 
       <section class="librito-section">
         <h2>✠ PREFACIO: ${pf ? pf.title.toUpperCase() : 'PREFACIO COMÚN'}</h2>
-        <div class="librito-response">
-          <p><strong>Celebrante: Levantemos el corazón.</strong><br><strong>Pueblo: Lo tenemos levantado hacia el Señor.</strong><br>
-          <strong>Celebrante: Demos gracias al Señor nuestro Dios.</strong><br><strong>Pueblo: Es justo darle gracias y alabanza.</strong></p>
-        </div>
+        ${sursumHtml()}
         <div class="librito-instruction"><p>El Celebrante continúa con el Prefacio propio del día, y todos cantan o recitan:</p></div>
         <h3>SANCTUS</h3>
         <div class="librito-text"><p>${plano(BCPEucharist.SANCTUS)}</p></div>
@@ -531,8 +562,9 @@ const BCPLibrito = (() => {
 
       <section class="librito-section">
         <h2>✠ EL PADRENUESTRO</h2>
-        <div class="librito-instruction"><p><strong>Nos ponemos de pie.</strong> Todos juntos:</p></div>
-        <div class="librito-text"><p>${plano(BCPEucharist.LORDS_PRAYER)}</p></div>
+        <div class="librito-instruction"><p><strong>Nos ponemos de pie.</strong></p></div>
+        <div class="librito-response"><p>${celLine(plainItems('LORDS_PRAYER', 'CEL')[0].text)}</p></div>
+        <div class="librito-text"><p>${delPueblo('LORDS_PRAYER')}</p></div>
       </section>
 
       <section class="librito-section">
@@ -545,11 +577,11 @@ const BCPLibrito = (() => {
       </section>
 
       <section class="librito-section">
-        <h2>✠ GLORIA IN EXCELSIS</h2>
+        <h2>✠ EL GLORIA EN LAS ALTURAS</h2>
         ${omitGloria
           ? `<div class="librito-instruction"><p>${gloriaOmittedRubric(dayInfo)}</p></div>`
           : `<div class="librito-instruction"><p>Todos juntos:</p></div>
-        <div class="librito-text"><p>${plano(BCPEucharist.GLORIA)}</p></div>`}
+        <div class="librito-text"><p>${delPueblo('GLORIA')}</p></div>`}
       </section>
 
       <section class="librito-section">
@@ -581,7 +613,7 @@ const BCPLibrito = (() => {
 
       ${isPalm ? `<section class="librito-section">
         <h2>✠ DOMINGO DE RAMOS</h2>
-        ${BCPHolyWeek.renderLibrito('palmSundayPalms')}
+        ${BCPHolyWeek.renderLibrito('palmSundayPalms', '', leerPalmas, null, { evangelista: palmGospel(dayInfo).evangelista })}
       </section>
 
       <section class="librito-section">
@@ -627,11 +659,11 @@ const BCPLibrito = (() => {
 
         <h3>${state.trisagion ? 'EL TRISAGIO' : 'KYRIE'}</h3>
         ${state.trisagion ? `<div class="librito-instruction"><p>Todos juntos:</p></div>
-        <div class="librito-text"><p>${BCPEucharist.TRISAGION.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}</p></div>` : `<div class="librito-response">
+        <div class="librito-text"><p>${BCPEucharist.TRISAGION.replace(/<span class="lit-label">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}</p></div>` : `<div class="librito-response">
           <p><strong>Celebrante: Señor, ten piedad de nosotros.</strong><br><strong>Pueblo: Cristo, ten piedad de nosotros.</strong><br><strong>Celebrante: Señor, ten piedad de nosotros.</strong></p>
         </div>`}
 
-        ${penitential ? '' : `<h3>GLORIA IN EXCELSIS</h3>
+        ${penitential ? '' : `<h3>EL GLORIA EN LAS ALTURAS</h3>
         ${omitGloria
           ? `<div class="librito-instruction"><p>${gloriaOmittedRubric(dayInfo)}</p></div>`
           : `<div class="librito-instruction"><p>Todos juntos:</p></div>
@@ -642,7 +674,7 @@ const BCPLibrito = (() => {
 
       ${isAsh ? '' : `<section class="librito-section">
         <h2>✠ LA COLECTA DEL DÍA</h2>
-        <div class="librito-response"><p><strong>Celebrante: El Señor esté con ustedes.</strong><br><strong>Pueblo: Y con tu espíritu.</strong></p></div>
+        ${saludoColectaHtml}
         <div class="librito-text"><p>${collect}</p></div>
         ${state.collectBorrowed ? '<div class="librito-instruction"><p>Hoy se repite la Colecta del Domingo o fiesta correspondiente.</p></div>' : ''}
       </section>`}
@@ -682,17 +714,17 @@ const BCPLibrito = (() => {
 
       ${isPalm ? '' : isAsh ? `<section class="librito-section">
         <h2>✠ SALMO PENITENCIAL E IMPOSICIÓN DE LA CENIZA</h2>
-        ${BCPHolyWeek.renderLibrito('ashWednesdayAshes')}
+        ${BCPHolyWeek.renderLibrito('ashWednesdayAshes', '', null, null, { sinTitulo: true })}
       </section>
 
       <section class="librito-section">
         <h2>✠ CONFESIÓN Y LETANÍA DE PENITENCIA</h2>
-        ${BCPHolyWeek.renderLibrito('ashWednesdayConfession')}
+        ${BCPHolyWeek.renderLibrito('ashWednesdayConfession', '', null, null, { sinTitulo: true })}
       </section>
 
       <section class="librito-section">
         ${BCPHolyWeek.renderLibrito('ashWednesdayAbsolution')}
-      </section>` : prayersLibrito}
+      </section>` : prayersLibrito(!penitential)}
 
       ${libritoEndHtml({ ash: isAsh })}
 

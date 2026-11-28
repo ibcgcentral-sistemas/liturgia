@@ -105,6 +105,11 @@ const LECCIONES = {
   'SOFONÍAS 3:12-20': { t: 'LECCION', ref: 'Zephaniah 3:12-20' },
   'ROMANOS 6:3-11': { t: 'LECCION', ref: 'Romans 6:3-11' },
   'MATEO 28: 1-10': { t: 'EVANGELIO', ref: 'Matthew 28:1-10' },
+  // Evangelio de la Entrada Triunfal (Liturgia de las Palmas), uno por año: el app pone el del año que toca (2026-11-27;
+  // antes salían las tres citas y ningún texto). «11:1-11A» es medio versículo: se pide el 11 entero.
+  'Año A MATEO 21:1-11': { t: 'PALMAS', ref: 'Matthew 21:1-11' },
+  'Año B MARCOS 11:1-11A': { t: 'PALMAS', ref: 'Mark 11:1-11' },
+  'Año C LUCAS 19:28-40': { t: 'PALMAS', ref: 'Luke 19:28-40' },
 };
 // Tramos que el app sustituye por las lecturas del día (las toma del leccionario): desde la línea que empieza así
 // hasta la que empieza así (exclusiva). Se deja un marcador {t:'LECTURAS'}.
@@ -114,7 +119,7 @@ const LECTURAS = {
 };
 
 const ROTULO = /^(Se (dice|canta|puede|pueden|utiliza|omiten|omite|guarda|lleva)|Luego[ ,]|A continuación|Todos (de pie|se |pueden)|El (Celebrante|Oficiante|Diácono|Presbítero|Obispo) (puede|dice|reza|lee|entonces|concluye|invita|se pone|se levanta)|El servicio siempre|El rito de la Santa Eucaristía no|No hay celebración de la Eucaristía|El Celebrante (enciende|puede presentar)|El oficiante dice|El Pueblo se pone|Todos de rodillas|El Lector solo continúa|Entonces todos rezan|Si está presente el Obispo|El Oficiante puede entonces|Cuando hay Comunión|El silencio puede seguir|El Diácono \(o el Celebrante|El [Dd]iácono (u otra|y el [Pp]ueblo)|El Pueblo permanece|El Celebrante continúa|La gente se pone de pie|En las siguientes palabras|El [Oo]bispo o sacerdote|El obispo, cuando|El diácono, o el sacerdote|Después de la Comunión|El Pan y el Cáliz se entregan|El Celebrante puede ofrecer|Durante el ministerio|Juntos, el Celebrante|Se puede cantar un himno|Si el Pan consagrado|En Cuaresma, se omite|Después de cada lectura|Se leen una o más|Se puede agregar una cita|O el lector puede|Puede seguir un momento|Un salmo, himno|Todos de pie, el diácono|Después del Evangelio, el lector|El Celebrante le dice|El Celebrante reza|Desde la Vigilia Pascual|Puede añadirse en otros|La gente responde|Antes de la celebración|El Celebrante puede comenzar|Durante el ofertorio|El Pueblo se pone de pie mientras|Entonces los Ministros|Se puede cantar o decir la Gloria|Luego sigue el Resumen|El celebrante y el pueblo rezan|El Celebrante y el pueblo rezan|El Cirio Pascual se coloca|El servicio continúa|Se leen |Después del Evangelio|La celebración continúa|El Prefacio de Pascua|La siguiente bendición|El Santo Bautismo puede|O, si las oraciones|Todos se ponen de pie|Se puede tocar|El Gloria in Excelsis, o algún otro|El Diácono, u otra persona|La Gran Vigilia, cuando|El Servicio de la Luz|El servicio de las lecturas|El Santo Bautismo es|La Sagrada Eucaristía es|En la oscuridad, el fuego|El Obispo o Sacerdote|El Diácono (u otra|y el Pueblo)|El Oficiante (y el|dice|entonces)|Los Ministros|Los ministros|La Congregación|Cuando |Si |Durante |Después |Siguiendo |En (un lugar|la ausencia|ausencia|este día los)|Puede |Pueden |Estas |Esta liturgia|Las peticiones|Las oraciones iniciales|El himno de|El Evangelio de la Pasión|Año [ABC] |Frente al|Pueden seguir|Ahora se puede|Entonces se puede|La liturgia continúa|Silencio)/;
-const ROTULO_EXACTO = /^(o esto|o bien,?|O lo siguiente|Silencio\.?)$/;
+const ROTULO_EXACTO = /^(o esto,?|o bien,?|O lo siguiente|Silencio\.?)$/;
 // «Pueblo mío», «Todos los que…» y «Todos nosotros…» son texto, no la etiqueta de quien habla.
 // «Pregunta» es la etiqueta que el libro pone a una de las preguntas del Celebrante en la Renovación de los Votos.
 const ETIQUETA = /^(Pregunta|Celebrante|Pueblo(?! mío| de Dios| santo)|Diácono|Lector|Oficiante|Todos(?! los| nosotros)|Obispo|Presbítero)\s+(.+)$/;
@@ -152,6 +157,12 @@ const OVERRIDES = {
   // Últimas líneas de una rúbrica, que el ancho de la página parte y empiezan en mayúscula.
   'Colecta adecuada.': 'CONT', 'Confirmación, el Celebrante dirige al pueblo a la Renovación de los Votos Bautismales.': 'CONT',
   'Instrucciones Adicionales. En ausencia de Candidatos para el Bautismo o Confirmación, el Celebrante dirige al': 'CONT',
+  // Texto Antiguo Renovado (2026-11-27): lo que se DICE y había quedado dentro de una rúbrica o sin quien lo dice, y el
+  // título «El SANCTUS», que salía pegado al final de lo que dice el Celebrante.
+  'Confesemos nuestra fe en las palabras del Credo Niceno:': 'CEL',
+  'Nicea, diciendo el Celebrante primero:': 'CONT',
+  'El Señor esté con ustedes': 'CEL',
+  'El SANCTUS': 'T',
 };
 // Tramos en verso: líneas cortas que se conservan una por línea. Cada tramo va de la línea que empieza con `ini` hasta
 // la anterior a la que empieza con `fin`, y se parte en estrofas donde una línea termina con `corta`.
@@ -217,6 +228,11 @@ const OVERRIDES_PREFIJO = [
   ['Si Mis queridos hijos', 'P'],                    // «Si» sobrante de la conversión del PDF: es el texto de 1 Juan 2:1-2
   ['Celebrante y ', 'R'],                             // «Celebrante y gente / y Pueblo / y las personas juntas pueden decir»: quién lo dice
   ['En una liturgia distinta a la Vigilia', 'R'],     // rúbrica al final del rito con Confirmación
+  // Texto Antiguo Renovado: rúbricas y la nota al pie del Credo, que salían como texto de la oración.
+  ['Los domingos, otros días festivos importantes', 'R'],
+  ['† La frase', 'R'],
+  ['El lector hace una pausa después de cada oración', 'R'],
+  ['El siguiente himno o algún otro himno', 'R'],
 ];
 
 // Erratas del libro que se corrigen al copiar (decisión del usuario, 2026-11-02). Lo demás se copia tal cual, con sus

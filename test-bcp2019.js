@@ -31,7 +31,7 @@ function load() {
   new Function('module', 'exports', fs.readFileSync(LIB + 'biblia-de-jerusalen.min.js', 'utf8'))(mod, mod.exports);
   ctx._BibliaInstance = new mod.exports.Bible();
   vm.runInContext(fs.readFileSync(LIB + 'biblia-wrapper.js', 'utf8') + '\n;', ctx, { filename: 'biblia-wrapper.js' });
-  for (const f of ['calendar.js', 'lectionary.js', 'daily-office.js', 'propers.js', 'eucharist.js', 'holyweek-data.js', 'holyweek.js', 'utils.js', 'app.js', 'librito-pueblo.js']) {
+  for (const f of ['calendar.js', 'lectionary.js', 'daily-office.js', 'alleluia.js', 'propers.js', 'eucharist.js', 'holyweek-data.js', 'holyweek.js', 'utils.js', 'app.js', 'librito-pueblo.js']) {
     vm.runInContext(fs.readFileSync(BCP + f, 'utf8') + '\n;', ctx, { filename: f });
   }
   const get = n => vm.runInContext(`typeof ${n} !== 'undefined' ? ${n} : undefined`, ctx);
@@ -69,7 +69,7 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
 
 (async () => {
   // ── 1. Mecánica ──────────────────────────────────────────────────────────
-  const f = { colectaPrestada: [], excepcion: [], marcas: [], sinColecta: [], sinPrefacio: [], sinLecturas: [], sinPrimera: [], sinEvangelio: [], sinSalmo: [], noEucaristiaSinAviso: [], noEucaristiaConMisa: [], gloria: [], salmoMal: [], aclamacion: [], fraccion: [], despedida: [], salmoAlterna: [], officeLeccion: [], officeSalmo: [], officeImpreso: [], officeRubrica: [], officeDia: [] };
+  const f = { colectaPrestada: [], excepcion: [], marcas: [], sinColecta: [], sinPrefacio: [], sinLecturas: [], sinPrimera: [], sinEvangelio: [], sinSalmo: [], noEucaristiaSinAviso: [], noEucaristiaConMisa: [], gloria: [], salmoMal: [], aclamacion: [], fraccion: [], despedida: [], salmoAlterna: [], aleluyaEv: [], officeLeccion: [], officeSalmo: [], officeImpreso: [], officeRubrica: [], officeDia: [] };
   let days = 0, borrowed = 0, noEu = 0, inheritFallback = 0, colectasPrestadas = 0, officeDays = 0;
   const Office = C.get('BCPDailyOffice');
   for (let d = new Date(Y0, 0, 1, 12); d.getFullYear() <= Y1; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)) {
@@ -139,7 +139,7 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
         if (p1) f.salmoAlterna.push(`${date} ${st.readings.psalm}: ${p1}`);
         if (p2) f.salmoAlterna.push(`${date} ${st.readings.psalm}: ${p2}`);
       }
-      const lgl = /<h3>GLORIA IN EXCELSIS<\/h3>([\s\S]*?)(?=<h[23])/.exec(lib);
+      const lgl = /<h3>EL GLORIA EN LAS ALTURAS<\/h3>([\s\S]*?)(?=<h[23])/.exec(lib);
       if (lib && !esRamos && (!lgl || /se omite el Gloria in excelsis/.test(lgl[1]) !== debeOmitir)) f.gloria.push(`${date} ${k} (${s}) Librito: ${!lgl ? 'sin sección' : debeOmitir ? 'presente' : 'omitido'}`);
       const lam = /<h3>LA ACLAMACIÓN<\/h3>([\s\S]*?)(?=<h[23])/.exec(lib);
       const lacl = !lam ? 'ausente' : /Derramaré mi Espíritu/.test(lam[1]) ? (joelCompleto(strip(lam[1])) ? 'pentecostes' : 'pentecostes-incompleto') : /Bendito sea nuestro Dios/.test(lam[1]) ? 'semana-santa' : /Bendigamos al Señor que perdona/.test(lam[1]) ? 'cuaresma' : /Cristo ha resucitado/.test(lam[1]) ? 'pascua' : /Sí, vengo pronto/.test(lam[1]) ? 'adviento' : /nos ha nacido un niño/.test(lam[1]) ? 'navidad' : /luz para las naciones/.test(lam[1]) ? 'epifania' : /Digno eres, Señor y Dios nuestro/.test(lam[1]) ? 'todos-santos' : /Bendito sea Dios: Padre/.test(lam[1]) ? 'ordinaria' : 'desconocida';
@@ -147,6 +147,19 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
       const lfr = /Celebrante: (\[Aleluya\.\] )?Cristo, nuestra Pascua/.exec(lib), ldm = /Salgamos en el Nombre de Cristo\.( Aleluya, aleluya\.)?/.exec(lib);
       if (lib && (!lfr || !!lfr[1] !== debeAleluyaFr)) f.fraccion.push(`${date} ${k} (${s}) Librito: ${!lfr ? 'sin Fracción' : lfr[1] ? 'con' : 'sin'} Aleluya`);
       if (lib && !sinDespedida && (!ldm || !!ldm[1] !== debeAleluyaDesp)) f.despedida.push(`${date} ${k} (${s}) Librito: ${!ldm ? 'sin Despedida' : ldm[1] ? 'con' : 'sin'} aleluya`);
+      // Aleluya antes del Evangelio (comprobación 6d): cada Evangelio «✠ SANTO EVANGELIO» lleva, JUSTO ANTES de su bloque, la
+      // aclamación (fuera de Cuaresma y Semana Santa) o la rúbrica de que se omite (en ellas). La Pasión (Ramos) no lleva ninguna.
+      {
+        const esLent = ['lent', 'holyWeek'].includes(s);
+        const cuenta = (txt, rx) => (txt.match(rx) || []).length;
+        const ALE_L = /¡Aleluya! ¡Aleluya! ¡Aleluya!<\/strong><\/span><\/span><span class="lit-line lector"><span class="lit-label">Lector<\/span><span class="lit-text">[^<]{8,} <em class="rubric">\((?:Mateo|Marcos|Lucas|Juan) \d+:\d+\)<\/em><\/span><\/span><span class="lit-line todos"><span class="lit-label">Todos<\/span><span class="lit-text"><strong>¡Aleluya! ¡Aleluya! ¡Aleluya!<\/strong><\/span><\/span><\/div>\s*<div class="reading gospel-reading">/g, OMI_L = /<p class="rubric">En Cuaresma se omite el Aleluya\.<\/p>\s*<div class="reading gospel-reading">/g;
+        const ALE_B = /<strong>Todos: ¡Aleluya! ¡Aleluya! ¡Aleluya!<\/strong><br>Lector: [^<]{8,} <em>\((?:Mateo|Marcos|Lucas|Juan) \d+:\d+\)<\/em><br><strong>Todos: ¡Aleluya! ¡Aleluya! ¡Aleluya!<\/strong><\/p><\/div>\s*<div class="librito-gospel">/g, OMI_B = /<p>En Cuaresma se omite el Aleluya\.<\/p><\/div>\s*<div class="librito-gospel">/g;
+        for (const [donde, txt, rxA, rxO] of [['liturgia', html, ALE_L, OMI_L], ['Librito', lib, ALE_B, OMI_B]]) {
+          if (!txt) continue;
+          const n = cuenta(txt, /✠ SANTO EVANGELIO/g), a = cuenta(txt, rxA), o = cuenta(txt, rxO);
+          if (a !== (esLent ? 0 : n) || o !== (esLent ? n : 0)) f.aleluyaEv.push(`${date} ${k} (${s}) ${donde}: ${n} Evangelio(s), ${a} Aleluya(s), ${o} omisión(es)`);
+        }
+      }
     }
     // Feria sin lecturas propias: las cuatro lecciones del Leccionario del Oficio Diario (comprobación 15). Nada de lo del
     // Domingo: ni lectura, ni Evangelio ni salmo suyos.
@@ -200,6 +213,7 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
   check('6a. Aclamación según el tiempo (Adviento / Navidad y Presentación / Epifanía / Cuaresma / Semana Santa / Pascua / Joel en Pentecostés / Todos los Santos)', f.aclamacion, days - noEu);
   check('6b. Fracción sin Aleluya en Cuaresma y Semana Santa, con él en el resto', f.fraccion, days - noEu);
   check('6c. Despedida con «aleluya, aleluya» de Pascua al Día de Pentecostés inclusive', f.despedida, days - noEu);
+  check('6d. Aleluya con una línea del Evangelio antes de cada Evangelio (omitido con su rúbrica en Cuaresma y Semana Santa), en la liturgia y el Librito', f.aleluyaEv, days - noEu);
   check('7. Salmo alternado Lector/Pueblo por versículos, completo y en orden (liturgia y Librito)', f.salmoAlterna, days - noEu);
 
   // ── 1k. Fiestas fijas en domingo ─────────────────────────────────────────
@@ -544,9 +558,12 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
       const toca = seccionesRat(st.dayInfo);
       let pos = 0, perdido = '';
       for (const nombre of toca) for (const it of ratItems(nombre)) {
-        const j = t.indexOf(it, pos);
+        // En la Vigilia no sigue la Exhortación: la rúbrica que la ofrece no se imprime (comprobación 17).
+        if (k === 'holySaturday' && it === 'El Celebrante puede entonces decir la Exhortación.') continue;
+        const esperado = nombre === 'renewedLordsPrayer' ? it.split(' Porque tuyo es el reino,')[0] : it;
+        const j = t.indexOf(esperado, pos);
         if (j < 0) { perdido = perdido || `${nombre}: «${it.slice(0, 50)}…»`; continue; }
-        pos = j + it.length;
+        pos = j + esperado.length;
       }
       RA(!perdido, `${w}${n}: falta o está fuera de orden un bloque del libro (${perdido})`);
       RA(toca.includes('renewedDismissalAlleluia') === /Desde la Vigilia Pascual hasta el Día de Pentecostés/.test(t), `${w}${n}: el Aleluya de la Despedida debe salir solo de la Vigilia a Pentecostés`);
@@ -629,12 +646,12 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
     let pos = 0, falta = '';
     for (const m of ['RITOS INICIALES', 'LA ACLAMACIÓN', 'LA COLECTA POR PUREZA', 'EL DECÁLOGO', 'Dios habló estas palabras', 'LA EXHORTACIÓN', 'Amados míos en el Señor', 'CONFESIÓN Y ABSOLUCIÓN DE LOS PECADOS', 'KYRIE', 'LA COLECTA DEL DÍA']) { const j = t.indexOf(m, pos); if (j < 0) { falta = falta || m; continue; } pos = j + m.length; }
     OP(!falta, `${w}: el orden del Orden Penitencial falla en «${falta}»`);
-    OP(!/GLORIA IN EXCELSIS/.test(t), `${w}: el Orden Penitencial no lleva Gloria`);
+    OP(!/EL GLORIA EN LAS ALTURAS/.test(t), `${w}: el Orden Penitencial no lleva Gloria`);
     OP(!/RESUMEN DE LA LEY/.test(t) && !/en lugar del Resumen/.test(t), `${w}: el Orden Penitencial imprime solo el Decálogo, no también el Resumen de la Ley`);
     OP((t.match(/CONFESIÓN Y ABSOLUCIÓN DE LOS PECADOS/g) || []).length === 1, `${w}: la confesión debe salir una sola vez`);
     OP((t.match(/✠ LA PAZ|LA PAZ/g) || []).length >= 1 && /LA PAZ/.test(t.slice(t.indexOf('ORACIÓN DE LOS FIELES'))), `${w}: tras las Oraciones del Pueblo debe ir la paz`);
     const tl = norm(strip(lib));
-    OP(/ORDEN PENITENCIAL/.test(tl) && /inclinamos nuestro corazón a guardar esta ley/.test(tl) && !/GLORIA IN EXCELSIS/.test(tl) && (tl.match(/CONFESIÓN Y ABSOLUCIÓN/g) || []).length === 1, `${w} Librito: debe traer el Orden Penitencial con el Decálogo, sin Gloria y con una sola confesión`);
+    OP(/ORDEN PENITENCIAL/.test(tl) && /inclinamos nuestro corazón a guardar esta ley/.test(tl) && !/EL GLORIA EN LAS ALTURAS/.test(tl) &&(tl.match(/CONFESIÓN Y ABSOLUCIÓN/g) || []).length === 1, `${w} Librito: debe traer el Orden Penitencial con el Decálogo, sin Gloria y con una sola confesión`);
   }
   try {
     const gen4 = require('./bcp2019-tools/build-holyweek.js');
@@ -664,8 +681,8 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
     O62(junto([...A, ...B]) === junto(plano.PRAYER_OF_CONSECRATION), 'las dos partes de la Consagración de 1662 no suman exactamente la Consagración completa');
     O62(/háganlo en memoria de Mí/.test(A[A.length - 1].text) && /^Por lo tanto, Oh Señor y Padre celestial/.test(B[0].text), 'la Consagración de 1662 no se parte tras las palabras sobre el cáliz');
   }
-  const ORDEN_1662 = ['ORDEN DE LA SANTA COMUNIÓN SEGÚN EL LIBRO DE ORACIÓN COMÚN DE 1662', 'EL PADRENUESTRO', 'LA COLECTA POR PUREZA', 'EL DECÁLOGO', 'Dios habló estas palabras', 'LA COLECTA DEL DÍA', 'LITURGIA DE LA PALABRA', 'EL CREDO NICENO', 'EL SERMÓN', 'EL OFERTORIO', 'ORACIÓN DE LOS FIELES', 'LA EXHORTACIÓN', 'Amados míos en el Señor', 'CONFESIÓN Y ABSOLUCIÓN DE LOS PECADOS', 'PALABRAS RECONFORTANTES', 'PREFACIO:', 'EL SANCTUS', 'ORACIÓN DE HUMILDE ACCESO', 'LA ORACIÓN DE CONSAGRACIÓN', 'háganlo en memoria de Mí', 'la Distribución de la Comunión ocurre aquí', 'LA ADMINISTRACIÓN DE LA COMUNIÓN', 'LA ORACIÓN DEL SEÑOR', 'ORACIÓN DESPUÉS DE LA COMUNIÓN', 'O BIEN, EL RESTO DE LA ORACIÓN DE CONSAGRACIÓN', 'Por lo tanto, Oh Señor y Padre celestial', 'GLORIA IN EXCELSIS', 'LA BENDICIÓN'];
-  const ORDEN_1662_LIB = ['EL PADRENUESTRO', 'EL DECÁLOGO', 'LA COLECTA DEL DÍA', 'LITURGIA DE LA PALABRA', 'EL CREDO NICENO', 'EL OFERTORIO', 'ORACIÓN DE LOS FIELES', 'LA EXHORTACIÓN', 'CONFESIÓN Y ABSOLUCIÓN', 'PREFACIO:', 'ORACIÓN DE HUMILDE ACCESO', 'LA ORACIÓN DE CONSAGRACIÓN', 'Toda alabanza y gloria es tuya', 'háganlo en memoria de Mí', 'LA SAGRADA COMUNIÓN', 'EL PADRENUESTRO', 'ORACIÓN DE POSCOMUNIÓN', 'O BIEN, EL RESTO DE LA ORACIÓN DE CONSAGRACIÓN', 'Por lo tanto, Oh Señor y Padre celestial', 'GLORIA IN EXCELSIS', 'LA BENDICIÓN'];
+  const ORDEN_1662 = ['ORDEN DE LA SANTA COMUNIÓN SEGÚN EL LIBRO DE ORACIÓN COMÚN DE 1662', 'EL PADRENUESTRO', 'LA COLECTA POR PUREZA', 'EL DECÁLOGO', 'Dios habló estas palabras', 'LA COLECTA DEL DÍA', 'LITURGIA DE LA PALABRA', 'EL CREDO NICENO', 'EL SERMÓN', 'EL OFERTORIO', 'ORACIÓN DE LOS FIELES', 'LA EXHORTACIÓN', 'Amados míos en el Señor', 'CONFESIÓN Y ABSOLUCIÓN DE LOS PECADOS', 'PALABRAS RECONFORTANTES', 'PREFACIO:', 'EL SANCTUS', 'ORACIÓN DE HUMILDE ACCESO', 'LA ORACIÓN DE CONSAGRACIÓN', 'háganlo en memoria de Mí', 'la Distribución de la Comunión ocurre aquí', 'LA ADMINISTRACIÓN DE LA COMUNIÓN', 'LA ORACIÓN DEL SEÑOR', 'ORACIÓN DESPUÉS DE LA COMUNIÓN', 'O BIEN, EL RESTO DE LA ORACIÓN DE CONSAGRACIÓN', 'Por lo tanto, Oh Señor y Padre celestial', 'EL GLORIA EN LAS ALTURAS', 'LA BENDICIÓN'];
+  const ORDEN_1662_LIB = ['EL PADRENUESTRO', 'EL DECÁLOGO', 'LA COLECTA DEL DÍA', 'LITURGIA DE LA PALABRA', 'EL CREDO NICENO', 'EL OFERTORIO', 'ORACIÓN DE LOS FIELES', 'LA EXHORTACIÓN', 'CONFESIÓN Y ABSOLUCIÓN', 'PREFACIO:', 'ORACIÓN DE HUMILDE ACCESO', 'LA ORACIÓN DE CONSAGRACIÓN', 'Toda alabanza y gloria es tuya', 'háganlo en memoria de Mí', 'LA SAGRADA COMUNIÓN', 'EL PADRENUESTRO', 'ORACIÓN DE POSCOMUNIÓN', 'O BIEN, EL RESTO DE LA ORACIÓN DE CONSAGRACIÓN', 'Por lo tanto, Oh Señor y Padre celestial', 'EL GLORIA EN LAS ALTURAS', 'LA BENDICIÓN'];
   const enOrden = (t, lista) => { let p = 0; for (const m of lista) { const j = t.indexOf(m, p); if (j < 0) return m; p = j + m.length; } return ''; };
   for (let d = new Date(Y0, 0, 1, 12), i = 0; d.getFullYear() <= Y1; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12), i++) {
     const info = Cal.getDay(d), propio = RITO_PROPIO.has(info.key);
@@ -722,6 +739,144 @@ const ERR_IN_TEXT = /Referencia no reconocida|Libro no encontrado|No se encontr|
   for (const [lista, nombre] of [[f.officeDia, 'estado del día'], [f.officeRubrica, 'aviso'], [f.officeLeccion, 'lección'], [f.officeImpreso, 'lección impresa'], [f.officeSalmo, 'salmo']]) for (const x of lista) of15.push(`${nombre}: ${x}`);
   if (borrowed) of15.push(`${borrowed} días siguen tomando las lecturas del Domingo`);
   check(`15. Ferias con el Leccionario del Oficio Diario (${officeDays} días, 4 lecciones y sus salmos, en la liturgia y el Librito; tabla de 366 días idéntica al PDF)`, of15, Math.max(1, officeDays));
+
+  // ── 16. Lo que se dice en voz alta, y nada dos veces ─────────────────────
+  // Revisión pedida por el usuario (2026-11-27). Cada día, en las dos formas: (a) cada Evangelio lleva el anuncio del libro
+  // con el evangelista (la Pasión, el suyo), en la liturgia y el Librito; (b) la invitación al Padrenuestro la dice el
+  // Celebrante: no sale como rúbrica ni falta en el Librito; (c) el Librito trae «Oremos» tras el saludo de la Colecta,
+  // «El Señor esté con ustedes» al abrir el Sursum Corda y la respuesta «Demos gracias a Dios» de las lecturas; (d) las
+  // Oraciones de los Fieles del Estándar conservan los huecos del libro para los nombres; (e) no hay dos títulos iguales
+  // seguidos; (f) el Librito de 1662 no imprime rúbricas ni la voz del Celebrante dentro de lo que dice el pueblo.
+  const v16 = []; let dias16 = 0;
+  const V = (cond, msg) => { if (!cond) v16.push(msg); };
+  const veces = (t, s) => t.split(s).length - 1;
+  const titulos = h => [...String(h).matchAll(/<h[2-4][^>]*>([\s\S]*?)<\/h[2-4]>|<span class="lit-title">([\s\S]*?)<\/span>/g)]
+    .map(m => ({ i: m.index, fin: m.index + m[0].length, k: strip(m[1] || m[2] || '').replace(/✠/g, '').trim().toUpperCase() }));
+  const pegados = h => { const s = String(h).replace(/<div class="(cover-page|librito-header|feast-header)[\s\S]*?(?=<div class="mass-section|<section)/, ''), t = titulos(s); return t.find((x, i) => i && x.k === t[i - 1].k && !strip(s.slice(t[i - 1].fin, x.i))); };
+  const HUECOS = ['especialmente a N., nuestro Presidente / Soberano / Primer Ministro,', 'y especialmente a tus siervos N., nuestro Arzobispo / Obispo / Sacerdote / Diácono, etc.,', 'cualquier otra adversidad [especialmente _____].', 'en tu fe y temor, [especialmente _____,]', 'los buenos ejemplos de [N., y] todos tus santos'];
+  for (let d = new Date(Y0, 0, 1, 12), i = 0; d.getFullYear() <= Y1; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12), i++) {
+    dias16++;
+    for (const forma of ['standard', 'renewed']) {
+      let html, lib; try { html = await generateLiturgy(d, { form: forma }); lib = Librito.generateLibrito(C.state()); } catch (e) { v16.push(`${iso(d)} ${forma}: lanzó ${e.message}`); continue; }
+      const st = C.state(), k = st.dayInfo.key, w = `${iso(d)} ${k} ${forma}`, t = strip(html), tl = strip(lib);
+      for (const [x, tx, n] of [[html, t, ''], [lib, tl, ' Librito']]) {
+        // El rito propio del libro trae sus propios anuncios (Entrada Triunfal, Vigilia): se cuentan los de las lecturas del día.
+        const evangelios = veces(tx, '✠ SANTO EVANGELIO');
+        const anuncios = [...tx.matchAll(/(?:Diác\.|Sacerdote:) El Santo Evangelio de nuestro Señor Jesucristo según San (Mateo|Marcos|Lucas|Juan)\./g)].length;
+        V(anuncios >= evangelios, `${w}${n}: ${evangelios} Evangelios y ${anuncios} anuncios con su evangelista`);
+        // Antes de CADA Evangelio, el saludo (decisión del usuario, 2026-11-27), también en la Entrada Triunfal y la Vigilia; la
+        // Pasión no lo lleva.
+        const todosAnuncios = veces(tx, 'El Santo Evangelio de nuestro Señor Jesucristo según');
+        const conSaludo = [...tx.matchAll(/(?:Diác\.:?|Sacerdote:) El Señor esté con ustedes\. (?:Pueblo:? )?Y con tu espíritu\. (?:Diác\.:?|Sacerdote:) El Santo Evangelio de nuestro Señor Jesucristo según/g)].length;
+        V(conSaludo === todosAnuncios, `${w}${n}: ${todosAnuncios} anuncios del Evangelio y solo ${conSaludo} con «El Señor esté con ustedes»`);
+        V(!/Y con tu espíritu\. (?:Diác\.:?|Sacerdote:) La Pasión de Nuestro/.test(tx), `${w}${n}: la Pasión no lleva el saludo`);
+        if (k === 'palmSunday') {
+          const entrada = /según (San Mateo|San Marcos|San Lucas)\.[\s\S]{0,60}?Gloria a ti, Señor Cristo\.([\s\S]*?)El Evangelio del Señor\./.exec(tx);
+          V(!/_{5,}\s*\.?\s*(?:Pueblo:? )?Gloria a ti/.test(tx) && !/Año [ABC] (MATEO 21|MARCOS 11|LUCAS 19)/.test(tx) && !!entrada && entrada[2].length > 300, `${w}${n}: el Evangelio de la Entrada Triunfal debe salir con su evangelista y el texto del año, sin las tres citas ni el blanco`);
+        }
+        if (veces(tx, '✠ LA PASIÓN')) V(/(Diác\.|Sacerdote:) La Pasión de Nuestro Señor Jesucristo según San (Mateo|Marcos|Lucas|Juan)\./.test(tx), `${w}${n}: falta el anuncio de la Pasión`);
+        const p = pegados(x); V(!p, `${w}${n}: dos títulos iguales seguidos («${p && p.k}»)`);
+      }
+      if (noEucharistNotice(st.dayInfo) && k !== 'holySaturday') continue;
+      V(!/\(\s*Y ahora, orando como/.test(t), `${w}: la invitación al Padrenuestro sale como rúbrica`);
+      V(/Y ahora, orando como [Nn]uestro Salvador Jesucristo/.test(tl), `${w} Librito: falta la invitación al Padrenuestro`);
+      V(/El Señor esté con ustedes\.? (Pueblo:? )?Y con tu espíritu\. (Celebrante: |Cel\.: )?Levantemos el corazón/.test(tl), `${w} Librito: el Sursum Corda no empieza en «El Señor esté con ustedes»`);
+      if (k !== 'ashWednesday' && k !== 'holySaturday') V(/LA COLECTA DEL DÍA Celebrante: El Señor esté con ustedes\. Pueblo: Y con tu espíritu\. Celebrante: Oremos\./.test(tl), `${w} Librito: falta «Oremos» antes de la Colecta`);
+      const lecturas = [...lib.matchAll(/<p class="reading-ref">(PRIMERA|SEGUNDA) LECTURA<\/p>/g)].length;
+      V(veces(tl, 'Pueblo: Demos gracias a Dios. ') >= lecturas && veces(tl, 'Lector: Palabra del Señor.') === lecturas, `${w} Librito: ${lecturas} lecturas sin su «Palabra del Señor. Demos gracias a Dios»`);
+      // Embolismo (decisión del usuario, 2026-11-27): una vez, entre el Padrenuestro y la Fracción; el Padrenuestro termina en
+      // «líbranos del mal» y la doxología se dice una sola vez, como respuesta del pueblo.
+      for (const [tx, titulo, n] of [[t, 'LA ORACIÓN DEL SEÑOR', ''], [tl, 'EL PADRENUESTRO', ' Librito']]) {
+        const fin = tx.lastIndexOf('LA FRACCIÓN'), ini = tx.lastIndexOf(titulo, fin), tramo = fin < 0 || ini < 0 ? '' : tx.slice(ini, fin);
+        V(/líbranos del mal\. EL EMBOLISMO [\s\S]*Líbranos, te suplicamos, oh Señor, de todos los males[\s\S]*protegidos de toda perturbación\. Pueblo:? Porque tuyo es el Reino, el Poder y la Gloria por siempre jamás\./.test(tramo), `${w}${n}: falta el embolismo entre el Padrenuestro y la Fracción`);
+        V((tramo.match(/porque tuyo es el reino/gi) || []).length === 1, `${w}${n}: la doxología debe decirse una sola vez`);
+        V(veces(tx, 'Líbranos, te suplicamos, oh Señor') === 1, `${w}${n}: el embolismo debe salir una sola vez`);
+        // Redacción decidida por el usuario: «reconociendo la vida santa de…», no «por la intercesión de…».
+        V(tramo.includes('presentes y futuros, y reconociendo la vida santa de la Bendita y Gloriosa Siempre Virgen María Madre de Dios') && !/intercesión/i.test(tramo), `${w}${n}: el embolismo debe decir «reconociendo la vida santa», sin «intercesión»`);
+      }
+      if (forma === 'standard' && /ORACIÓN DE LOS FIELES/.test(t) && /Oremos por la Iglesia y por el mundo/.test(t)) for (const h of HUECOS) V(t.includes(h), `${w}: falta en las Oraciones de los Fieles «${h.slice(0, 45)}…»`);
+    }
+    if (i % 7 === 0) {
+      await generateLiturgy(d, { opening: 'order1662' });
+      if (!noEucharistNotice(C.state().dayInfo) && !['palmSunday', 'ashWednesday', 'maundyThursday'].includes(C.state().dayInfo.key)) {
+        const tl = strip(Librito.generateLibrito(C.state()));
+        // El orden de 1662 no lleva embolismo (no tiene Fracción) y sus Padrenuestros conservan la doxología.
+        V(!/Líbranos, te suplicamos/.test(tl) && !/Líbranos, te suplicamos/.test(strip(await generateLiturgy(d, { opening: 'order1662' }))) && (tl.match(/Porque tuyo es el reino/g) || []).length === 2, `${iso(d)} orden de 1662: no lleva embolismo y sus dos Padrenuestros conservan la doxología`);
+        V(!/El diácono u otra persona designada dice|Dios omnipotente, nuestro Padre celestial|Todos (Santo|Creemos|Dios|Padre)/.test(tl), `${iso(d)} Librito de 1662: se colaron rúbricas, etiquetas o la voz del Celebrante en lo que dice el pueblo`);
+      }
+    }
+  }
+  check(`16. Saludo y anuncio de cada Evangelio, invitación al Padrenuestro, respuestas del Librito, huecos de las Oraciones y sin títulos repetidos (${dias16} días × 2 formas)`, v16, dias16);
+
+  // ── 17. Desplegables: cada combinación da una sola liturgia coherente ─────
+  // Pedido del usuario (2026-11-27). Un día de cada once y todos los de rito propio, con todas las combinaciones de forma,
+  // orden y Kyrie (y la Vigilia): (a) lo que opcionesDelDia (app.js, la que desactiva los desplegables) da por elegible
+  // CAMBIA la liturgia y lo que no, NO la cambia; así la pantalla no muestra una opción que la liturgia no lleva; (b) ninguna
+  // parte sale dos veces ni se mezclan Kyrie y Trisagio; (c) la rúbrica que ofrece la Exhortación solo sale si la Exhortación
+  // viene después; (d) portada con la forma elegida.
+  const v17 = []; let casos17 = 0;
+  const W = (cond, msg) => { if (!cond) v17.push(msg); };
+  const opcionesDelDia = C.get('opcionesDelDia');
+  const UNA_SOLA = [/^CONFESIÓN Y ABSOLUCIÓN DE LOS PECADOS$|^LA CONFESIÓN Y ABSOLUCIÓN DE LOS PECADOS$/, /^LA PAZ$/, /^EL CREDO NICENO$/, /^LA EXHORTACIÓN( \(OPCIONAL\))?$/, /^EL GLORIA EN LAS ALTURAS$/, /^ORACIÓN DE LOS FIELES$/, /^LA ORACIÓN DE CONSAGRACIÓN$/, /^EL EMBOLISMO$/, /^LA FRACCIÓN$/, /^(KYRIE|EL TRISAGIO)$/];
+  const coherente = (html, forma, w) => {
+    const t = titulos(html).map(x => x.k);
+    for (const rx of UNA_SOLA) { const n = t.filter(k => rx.test(k)).length; W(n <= 1, `${w}: ${n} veces «${(t.find(k => rx.test(k)) || '')}»`); }
+    const tx = strip(html), r = tx.indexOf('El Celebrante puede entonces decir la Exhortación');
+    W(r < 0 || tx.indexOf('Amados míos en el Señor', r) > r, `${w}: se ofrece la Exhortación y no viene después`);
+    W(tx.includes('Santa Eucaristía — ' + (forma === 'renewed' ? 'Texto Antiguo Renovado' : 'Texto Estándar Anglicano')), `${w}: la portada no dice la forma elegida`);
+  };
+  for (let d = new Date(Y0, 0, 1, 12), i = 0; d.getFullYear() <= Y1; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12), i++) {
+    const info = Cal.getDay(d);
+    if (!RITO_PROPIO.has(info.key) && i % 11 !== 3) continue;
+    const g = async (o, forma) => { casos17++; const h = await generateLiturgy(d, o); coherente(h, forma, `${iso(d)} ${info.key} ${JSON.stringify(o)}`); return h; };
+    try {
+      for (const form of ['standard', 'renewed']) {
+        const base = await g({ form }, form);
+        for (const opening of ['standard', 'penitential', 'order1662']) {
+          const o = opcionesDelDia(info, form, opening), w = `${iso(d)} ${info.key} ${form}/${opening}`;
+          const h = opening === 'standard' ? base : await g({ form, opening }, form);
+          if (opening !== 'standard') W((o.apertura === opening) === (h !== base), `${w}: el orden ${o.apertura === opening ? 'se puede elegir y no cambia nada' : 'no se puede elegir y cambia la liturgia'}`);
+          const htri = await g({ form, opening, kyrie: 'trisagion' }, form);
+          W(o.kyrie === (htri !== h), `${w}: el Trisagio ${o.kyrie ? 'se puede elegir y no cambia nada' : 'no se puede elegir y cambia la liturgia'}`);
+        }
+        const hb = await g({ form, baptism: 'baptism' }, form);
+        W(opcionesDelDia(info, form, 'standard').vigilia === (hb !== base), `${iso(d)} ${info.key} ${form}: la opción de la Vigilia no coincide con su efecto`);
+      }
+      const s = await generateLiturgy(d), r = await generateLiturgy(d, { form: 'renewed' });
+      W(opcionesDelDia(info, 'standard', 'standard').forma === (r.split('Texto Antiguo Renovado').join('Texto Estándar Anglicano') !== s), `${iso(d)} ${info.key}: la opción de la forma no coincide con su efecto`);
+    } catch (e) { v17.push(`${iso(d)} ${info.key}: lanzó ${e.message}`); }
+  }
+  check(`17. Desplegables: cada combinación da una liturgia coherente y no se puede elegir lo que no tiene efecto (${casos17} liturgias)`, v17, casos17);
+
+  // ── 18. La línea del Aleluya sale del Evangelio que se lee ────────────────
+  // A petición del usuario (2026-11-27). Para cada cita de Evangelio que el leccionario o el Oficio Diario pueden dar
+  // (menos las de la Pasión, sin Aleluya): (a) tiene versículo elegido y ese versículo está entre los que la cita IMPRIME;
+  // (b) la línea es un trozo seguido de ese versículo, sin cambiar palabras; (c) ningún recorte quita una negación (en
+  // Mc 10:45, quitar «tampoco» decía lo contrario); (d) la tabla no tiene citas ni recortes que ya nadie use.
+  const al = []; const A18 = C.get('BCPAlleluia');
+  const PASION = new Set(['Matthew 26:36-75,27:1-66', 'Mark 14:32-72,15:1-47', 'Luke 22:39-71,23:1-56', 'John 18:1-40,19:1-37']);
+  const citas = new Set();
+  for (const e of Object.values(Lect.SUNDAY)) for (const c of ['A', 'B', 'C', 'all']) if (e[c] && e[c].gospel) citas.add(e[c].gospel);
+  for (const o of Object.values(Office.TABLE)) for (const x of [o.mp, o.ep]) for (const l of [x.first, x.second]) { const r = Office.fetchRef(l.ref); if (/^(Matthew|Mark|Luke|John) /.test(r)) citas.add(r); }
+  const llano = h => String(h).replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const letras = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  for (const c of citas) {
+    if (PASION.has(c)) { if (A18.pick(c)) al.push(`${c}: la Pasión no lleva Aleluya`); continue; }
+    const p = A18.pick(c);
+    if (!p) { al.push(`${c}: sin versículo para el Aleluya`); continue; }
+    const verso = (await fetchScripture(p.ref)).text, entero = llano(verso), linea = A18.excerpt(verso, p);
+    if (!linea || linea.length < 8) { al.push(`${c}: el recorte de ${p.ref} no se encuentra`); continue; }
+    if (!(' ' + letras(entero) + ' ').includes(' ' + letras(linea) + ' ')) al.push(`${c}: la línea no es un trozo seguido de ${p.ref}`);
+    // El mismo texto de ese versículo está en la lectura del día: así vale para cualquier numeración.
+    const lectura = letras(llano((await fetchScripture(c)).text));
+    if (!lectura.includes(letras(linea))) al.push(`${c}: la línea de ${p.ref} no está en el Evangelio que se lee`);
+    const antes = p.desde ? entero.slice(0, entero.indexOf(p.desde)) : '';
+    if (/(?<![\p{L}])(no|tampoco|ni|nunca|jamás|sin)[\s«"]*$/iu.test(antes)) al.push(`${c}: el recorte de ${p.ref} quita una negación («${antes.slice(-30)}»)`);
+  }
+  for (const c of Object.keys(A18.VERSES)) if (!citas.has(c)) al.push(`${c}: está en la tabla y ya no se usa`);
+  const versos = new Set(Object.keys(A18.VERSES).map(c => A18.pick(c).ref));
+  for (const r of Object.keys(A18.CUTS)) if (!versos.has(r)) al.push(`recorte de ${r} sin uso`);
+  check(`18. La línea del Aleluya es un versículo del Evangelio que se lee, sin cambiar palabras (${citas.size} citas)`, al, citas.size);
 
   // ── 8. Colectas ──────────────────────────────────────────────────────────
   // 5 oficiales (Ceniza y Semana Santa) idénticas al libro en español; 90 traducidas del inglés, de las que se

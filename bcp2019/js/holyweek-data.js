@@ -69,16 +69,19 @@ const BCP_HOLYWEEK_DATA = {
    "x": "Gloria a ti, Señor Cristo."
   },
   {
-   "t": "REF",
-   "x": "Año A MATEO 21:1-11"
+   "t": "PALMAS",
+   "x": "Año A MATEO 21:1-11",
+   "ref": "Matthew 21:1-11"
   },
   {
-   "t": "REF",
-   "x": "Año B MARCOS 11:1-11A"
+   "t": "PALMAS",
+   "x": "Año B MARCOS 11:1-11A",
+   "ref": "Mark 11:1-11"
   },
   {
-   "t": "REF",
-   "x": "Año C LUCAS 19:28-40"
+   "t": "PALMAS",
+   "x": "Año C LUCAS 19:28-40",
+   "ref": "Luke 19:28-40"
   },
   {
    "t": "DIAC",
@@ -703,8 +706,12 @@ const BCP_HOLYWEEK_DATA = {
    "x": "EL CREDO NICENO"
   },
   {
-   "t": "P",
-   "x": "Los domingos, otros días festivos importantes y otras horas señaladas, todos se ponen de pie para recitar el Credo de Nicea, diciendo el Celebrante primero: Confesemos nuestra fe en las palabras del Credo Niceno:"
+   "t": "R",
+   "x": "Los domingos, otros días festivos importantes y otras horas señaladas, todos se ponen de pie para recitar el Credo de Nicea, diciendo el Celebrante primero:"
+  },
+  {
+   "t": "CEL",
+   "x": "Confesemos nuestra fe en las palabras del Credo Niceno:"
   },
   {
    "t": "R",
@@ -715,7 +722,7 @@ const BCP_HOLYWEEK_DATA = {
    "x": "Creemos en un solo Dios,\nPadre todopoderoso,\ncreador del cielo y tierra,\nde todo lo visible e invisible.\nCreemos en un solo Señor Jesucristo,\nHijo único de Dios,\nnacido del Padre antes de todos los siglos:\nDios de Dios, luz de luz, Dios verdadero de\nDios verdadero, engendrado, no creado,\nde la misma naturaleza que el Padre\npor quien todo fue hecho;\nque por nosotros y por nuestra salvación\nbajo del cielo: por obra del Espíritu Santo se\nencarnó de María, la Virgen, y se hizo hombre.\nPor nuestra causa fue crucificado en tiempo\nde Poncio Pilato: padeció y fue sepultado.\nResucitó al tercer día según las escrituras;\nsubió al cielo, y está sentado a la derecha del Padre.\nDe nuevo vendrá con gloria para juzgar a vivos y muertos,\ny su reino no tendrá fin.\nCreemos en el Espíritu Santo, Señor y dador de vida,\nque procede del Padre y del Hijo;\nque con el Padre y el Hijo recibe una misma\nadoración y gloria, y que habló por los profetas.\nCreemos en la Iglesia,\nque es una, Santa, católica y apostólica.\nConfesamos un solo Bautismo\npara el perdón de los pecados.\nEsperamos la resurrección de los muertos\ny la vida del mundo futuro. Amén."
   },
   {
-   "t": "P",
+   "t": "R",
    "x": "† La frase “y el Hijo” (latín filioque) no está en el texto griego original. Véase la resolución del Colegio Episcopal sobre el filioque en Fundamentos Documentales (pág. 768)"
   }
  ],
@@ -729,7 +736,7 @@ const BCP_HOLYWEEK_DATA = {
    "x": "El diácono u otra persona designada dice estas oraciones, o las oraciones de los fieles en el Texto Anglicano Estándar."
   },
   {
-   "t": "P",
+   "t": "R",
    "x": "El lector hace una pausa después de cada oración, y la gente puede agregar peticiones, ya sea en silencio o en voz alta."
   },
   {
@@ -969,7 +976,7 @@ const BCP_HOLYWEEK_DATA = {
    "x": "El Pueblo permanece de pie. El Celebrante frente a ellos canta o dice"
   },
   {
-   "t": "P",
+   "t": "CEL",
    "x": "El Señor esté con ustedes"
   },
   {
@@ -1005,7 +1012,11 @@ const BCP_HOLYWEEK_DATA = {
   },
   {
    "t": "P",
-   "x": "Por lo tanto, nosotros te alabamos, uniendo nuestras voces a los Ángeles y Arcángeles y a toda la compañía del cielo, que cantan por siempre este himno para proclamar la gloria de tu Nombre: El SANCTUS"
+   "x": "Por lo tanto, nosotros te alabamos, uniendo nuestras voces a los Ángeles y Arcángeles y a toda la compañía del cielo, que cantan por siempre este himno para proclamar la gloria de tu Nombre:"
+  },
+  {
+   "t": "T",
+   "x": "El SANCTUS"
   },
   {
    "t": "R",
@@ -1108,7 +1119,7 @@ const BCP_HOLYWEEK_DATA = {
    "x": "EL AGNUS DEI"
   },
   {
-   "t": "P",
+   "t": "R",
    "x": "El siguiente himno o algún otro himno adecuado se puede cantar o decir aquí."
   },
   {
@@ -1127,7 +1138,15 @@ const BCP_HOLYWEEK_DATA = {
   },
   {
    "t": "P",
-   "x": "Los Dones de Dios para el Pueblo de Dios. [Tómenlos en memoria de que Cristo murió por ustedes, y aliméntense de Él en sus corazones, por fe, y con agradecimiento]. o esto, Aquí tienen al Cordero de Dios que quita el pecado del mundo. ¡Dichosos los que han sido convidados a la cena de las bodas del Cordero!"
+   "x": "Los Dones de Dios para el Pueblo de Dios. [Tómenlos en memoria de que Cristo murió por ustedes, y aliméntense de Él en sus corazones, por fe, y con agradecimiento]."
+  },
+  {
+   "t": "R",
+   "x": "o esto,"
+  },
+  {
+   "t": "P",
+   "x": "Aquí tienen al Cordero de Dios que quita el pecado del mundo. ¡Dichosos los que han sido convidados a la cena de las bodas del Cordero!"
   },
   {
    "t": "REF",

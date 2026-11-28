@@ -31,6 +31,18 @@ async function fetchScripture(ref) {
   return { text: `<em class="rubric">[Biblia de Jerusalén no disponible — ${ref}]</em>`, reference: ref };
 }
 
+// La línea del Evangelio que va dentro del Aleluya: qué versículo de cada cita lo dice alleluia.js; el texto se pide a la
+// misma Biblia que las lecturas. Devuelve {ref, text} o null (la cita no es de un Evangelio, o es la Pasión).
+async function alleluiaVerse(citation) {
+  const pick = BCPAlleluia.pick(citation);
+  if (!pick) return null;
+  try {
+    const data = await fetchScripture(pick.ref);
+    const text = BCPAlleluia.excerpt(data.text, pick);
+    return text ? { ref: pick.ref, text } : null;
+  } catch (e) { return null; }
+}
+
 // Las lecciones y salmos de un día del Leccionario del Oficio Diario (daily-office.js): Oración Matutina y Vespertina, cada
 // una con sus dos lecciones y su salmo o salmos. Devuelve {mp, ep} con el texto ya pedido a la Biblia de Jerusalén;
 // la Liturgia, el Librito y la prueba parten de aquí, así que no se vuelve a pedir nada.
@@ -39,6 +51,8 @@ async function loadOfficeReadings(entry) {
     let data;
     try { data = await fetchScripture(BCPDailyOffice.fetchRef(l.ref)); }
     catch (e) { data = { text: '<em class="rubric">[Error cargando lectura]</em>', reference: l.ref }; }
+    // La línea del Aleluya viaja con la lectura: la usan la liturgia y el Librito sin volver a pedirla.
+    data = { ...data, alleluia: await alleluiaVerse(BCPDailyOffice.fetchRef(l.ref)) };
     return { ref: l.ref, label: l.label || '', abrev: l.abrev || '', data };
   };
   const psalm = ref => ({ ref, verses: window.BibliaJerusalen ? cleanPsalmVerses(ref, window.BibliaJerusalen.getVerses(ref)) : [] });
@@ -90,6 +104,12 @@ function resolveCollectKey(dayInfo, date) {
 // ══════════════════════════════════════════════════════════════════════════
 //  GENERACIÓN DE LA LITURGIA
 // ══════════════════════════════════════════════════════════════════════════
+// El Evangelio de la Entrada Triunfal del año que toca (Liturgia de las Palmas): su cita y el evangelista con que se anuncia.
+function palmGospel(dayInfo) {
+  const ref = BCPHolyWeek.PALM_GOSPELS[dayInfo.cycle];
+  return { ref, evangelista: getGospelAuthor(translateBibleReference(ref)) };
+}
+
 // `opts.form`: 'standard' (Texto Estándar, la primera forma del libro) o 'renewed' (Texto Antiguo Renovado, la segunda).
 async function generateLiturgy(date, opts = {}) {
   const form = opts.form === 'renewed' ? 'renewed' : 'standard';
@@ -121,6 +141,7 @@ async function generateLiturgy(date, opts = {}) {
         readings.second ? fetchScripture(readings.second) : Promise.resolve(null),
         fetchScripture(readings.gospel),
       ]);
+      if (gospel) gospel = { ...gospel, alleluia: await alleluiaVerse(readings.gospel) };
       psalmVerses = (window.BibliaJerusalen && readings.psalm) ? cleanPsalmVerses(readings.psalm, window.BibliaJerusalen.getVerses(readings.psalm)) : [];
     } catch (e) {
       firstReading = { text: '<em class="rubric">[Error cargando lectura]</em>', reference: '' };
@@ -133,9 +154,11 @@ async function generateLiturgy(date, opts = {}) {
   // Sábado Santo: junto al rito del día se ofrece la Gran Vigilia Pascual, cuyas lecciones, Epístola y Evangelio salen
   // de la Biblia de Jerusalén. Se piden todas aquí (la liturgia se arma luego de forma síncrona) y van al estado para
   // que el Librito no vuelva a pedirlas.
+  // El Domingo de Ramos se pide, del mismo modo, el Evangelio de la Entrada Triunfal del año que toca.
   const vigilTexts = {};
-  if (dayInfo.key === 'holySaturday') {
-    await Promise.all(BCPHolyWeek.VIGIL_REFS.map(async ref => {
+  const refsDelRito = dayInfo.key === 'holySaturday' ? BCPHolyWeek.VIGIL_REFS : dayInfo.key === 'palmSunday' ? [palmGospel(dayInfo).ref] : [];
+  if (refsDelRito.length) {
+    await Promise.all(refsDelRito.map(async ref => {
       try { vigilTexts[ref] = await fetchScripture(ref); } catch (e) { vigilTexts[ref] = { text: '<em class="rubric">[Error cargando lectura]</em>', reference: ref }; }
     }));
   }
@@ -149,6 +172,11 @@ async function generateLiturgy(date, opts = {}) {
 
   return buildLiturgyHTML(currentMassState);
 }
+
+// Dónde empieza la doxología en el Padrenuestro en verso del Renovado: con el embolismo se corta ahí (ver eucharist.js).
+const DOXOLOGIA_RENOVADO = '\nPorque tuyo es el reino,';
+// La rúbrica del libro con que terminan las Oraciones de los Fieles del Texto Antiguo Renovado.
+const RUBRICA_EXHORTACION = 'El Celebrante puede entonces decir la Exhortación.';
 
 // ══════════════════════════════════════════════════════════════════════════
 //  CONSTRUCTOR DE HTML
@@ -200,16 +228,47 @@ function buildLiturgyHTML(d) {
     if (type === 'second') header = `<h3 class="section-title">✠ SEGUNDA LECTURA</h3><p class="rubric">Lectura de <em>${ref}</em></p>`;
     // Lecciones de la Gran Vigilia: el rito del libro ya trae el título, el Evangelio y sus respuestas; aquí solo va el texto.
     if (type === 'vigil') return `<div class="reading vigil-reading"><p class="rubric">Lectura de <em>${ref}</em></p><div class="scripture-text">${data.text}</div></div>`;
-    // El Evangelio lleva SIEMPRE su cita (capítulo y versículos), como las demás lecturas: antes solo decía «según San Mateo».
-    if (type === 'gospel' && isPassion) header = `<h3 class="section-title gospel-title">✠ LA PASIÓN</h3><p class="rubric">La Pasión de Nuestro Señor Jesucristo${getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : ''}, <em>${ref}</em></p>`;
-    else if (type === 'gospel') header = `<h3 class="section-title gospel-title">✠ SANTO EVANGELIO</h3><p class="rubric">Lectura del Santo Evangelio${getGospelAuthor(ref) ? ' según ' + getGospelAuthor(ref) : ''}, <em>${ref}</em></p>`;
+    // El Evangelio de la Entrada Triunfal (Liturgia de las Palmas): igual, el rito trae el anuncio y las respuestas.
+    if (type === 'palmas') return `<div class="reading vigil-reading"><p class="rubric"><em>${ref}</em></p><div class="scripture-text">${data.text}</div></div>`;
+    // El Evangelio lleva SIEMPRE su cita (capítulo y versículos), como las demás lecturas. Todo lo que se dice va como
+    // diálogo, con las mismas etiquetas que el resto: antes del Evangelio, el saludo «El Señor esté con ustedes» (DECISIÓN
+    // DEL USUARIO, 2026-11-27: el libro no lo trae aquí, solo ante la Colecta y el Sursum Corda) y el anuncio y las
+    // respuestas del libro (LOC l. 2776-2781). La Pasión se anuncia como manda el libro (l. 14810-14812), sin saludo ni
+    // las respuestas habituales.
+    const autor = type === 'gospel' ? getGospelAuthor(ref) : null;
+    const cel = frase => `<span class="lit-line sacerdote"><span class="lit-label">Diác.</span><span class="lit-text">${frase}</span></span>`;
+    const pueblo = frase => `<span class="lit-line pueblo"><span class="lit-label">Pueblo</span><span class="lit-text">${frase}</span></span>`;
+    const bloque = lineas => `<div class="liturgical-text-block">${lineas}</div>`;
+    const anuncio = frase => cel(`${frase}${autor ? ' según ' + autor : ''}.`);
+    if (type === 'gospel') {
+      header = `<h3 class="section-title gospel-title">✠ ${isPassion ? 'LA PASIÓN' : 'SANTO EVANGELIO'}</h3><p class="rubric"><em>${ref}</em></p>`
+        + bloque(isPassion
+          ? anuncio('La Pasión de Nuestro Señor Jesucristo')
+          : cel('El Señor esté con ustedes.') + pueblo('Y con tu espíritu.') + anuncio('El Santo Evangelio de nuestro Señor Jesucristo') + pueblo('¡Gloria a ti, Cristo Señor!'));
+    }
+    // Aleluya antes del Evangelio (a petición del usuario: 2026-11-22 la aclamación; 2026-11-27, con una línea del
+    // Evangelio dentro). El libro (LOC l. 2775-2776) solo dice «Un salmo, himno o canto de alabanza apropiado puede seguir
+    // a cada lectura. Todos de pie, el diácono o sacerdote lee el evangelio»: no trae texto ni versículo, así que la línea
+    // es un versículo del Evangelio que se va a leer (alleluia.js) y la rúbrica la redacta este proyecto. En Cuaresma y
+    // Semana Santa se omite (misma frase y misma regla `isLent` que la Fracción). La Pasión no lleva ninguna de las
+    // respuestas habituales y la Vigilia usa su propia Aclamación Pascual (tipo 'vigil').
+    const triple = `<span class="lit-line todos"><span class="lit-label">Todos</span><span class="lit-text"><strong>¡Aleluya! ¡Aleluya! ¡Aleluya!</strong></span></span>`;
+    const linea = data.alleluia
+      ? `<span class="lit-line lector"><span class="lit-label">Lector</span><span class="lit-text">${data.alleluia.text} <em class="rubric">(${translateBibleReference(data.alleluia.ref)})</em></span></span>${triple}`
+      : '';
+    const aleluya = (type === 'gospel' && !isPassion)
+      ? (isLent
+        ? '<p class="rubric">En Cuaresma se omite el Aleluya.</p>'
+        : `<p class="rubric">Todos de pie. Puede cantarse el Aleluya u otro canto de alabanza apropiado antes del Evangelio.</p>
+        <div class="liturgical-text-block alleluia-block">${triple}${linea}</div>`)
+      : '';
     return `
+      ${aleluya}
       <div class="reading ${type}-reading">
         ${header}
-        ${type === 'gospel' && !isPassion ? '<p class="response"><strong>Pueblo: Gloria a ti, Cristo Señor.</strong></p>' : ''}
         <div class="scripture-text">${data.text}</div>
         ${type === 'gospel'
-          ? (isPassion ? '' : '<p class="response">El Evangelio del Señor. <strong>Pueblo: Te alabamos, Cristo Señor.</strong></p>')
+          ? (isPassion ? '' : bloque(cel('El Evangelio del Señor.') + pueblo('Te alabamos, Cristo Señor.')))
           : '<p class="response">Palabra del Señor. <strong>Pueblo: Demos gracias a Dios.</strong></p>'}
       </div>`;
   };
@@ -280,9 +339,11 @@ function buildLiturgyHTML(d) {
     // tradicionalmente el primer domingo de Adviento, el primero de Cuaresma y el domingo de la Trinidad. No va donde la
     // confesión es otra (Ceniza, Vigilia, Orden Penitencial, que ya la trae en su lugar) ni el Domingo de Ramos, que omite las
     // Oraciones del Pueblo. La rúbrica es de este proyecto (traducción del aviso del libro); el texto es el del libro en español.
+    // En el Renovado, las Oraciones de los Fieles ya terminan con la rúbrica del libro «El Celebrante puede entonces decir la
+    // Exhortación»: no se repite.
     const exhortacion = (sinConfesionNiPaz || penitential || vigil || isPalm) ? '' : `<div class="mass-section">
       <h3 class="section-title">✠ LA EXHORTACIÓN (opcional)</h3>
-      <p class="rubric">El Celebrante puede decir entonces la Exhortación. Tradicionalmente se lee el primer domingo de Adviento, el primer domingo de Cuaresma y el domingo de la Trinidad.</p>
+      <p class="rubric">${renewed ? '' : 'El Celebrante puede decir entonces la Exhortación. '}Tradicionalmente se lee el primer domingo de Adviento, el primer domingo de Cuaresma y el domingo de la Trinidad.</p>
       ${BCPHolyWeek.render('exhortation', '', null, null, { sinTitulo: true })}
     </div>`;
     if (renewed) {
@@ -319,7 +380,9 @@ function buildLiturgyHTML(d) {
 
     <div class="mass-section">
       <h3 class="section-title">✠ LA ORACIÓN DEL SEÑOR</h3>
-      ${rat('renewedLordsPrayer')}
+      ${BCPHolyWeek.render('renewedLordsPrayer', '', null, null, { sinTitulo: true, cortarEn: DOXOLOGIA_RENOVADO })}
+      <h4 class="section-title">EL EMBOLISMO</h4>
+      <div class="liturgical-text-block">${BCPEucharist.EMBOLISM}</div>
     </div>
 
     <div class="mass-section">
@@ -390,7 +453,9 @@ function buildLiturgyHTML(d) {
 
     <div class="mass-section">
       <h3 class="section-title">✠ LA ORACIÓN DEL SEÑOR</h3>
-      <div class="liturgical-text-block">${BCPEucharist.LORDS_PRAYER}</div>
+      <div class="liturgical-text-block">${BCPEucharist.LORDS_PRAYER_BEFORE_EMBOLISM}</div>
+      <h4 class="section-title">EL EMBOLISMO</h4>
+      <div class="liturgical-text-block">${BCPEucharist.EMBOLISM}</div>
     </div>
 
     <div class="mass-section">
@@ -426,16 +491,18 @@ function buildLiturgyHTML(d) {
   };
 
   // El Credo y las Oraciones del Pueblo: en el Texto Antiguo Renovado el libro trae su propia redacción de ambos.
-  const prayersHtml = `<div class="mass-section intercessions">
+  // En el Renovado el libro cierra estas oraciones con «El Celebrante puede entonces decir la Exhortación»: solo se imprime
+  // cuando la Exhortación viene a continuación (no con el Orden Penitencial, que ya la dijo, ni en la Vigilia).
+  const prayersHtml = conExhortacion => `<div class="mass-section intercessions">
       <h3 class="section-title main-section">✠ ORACIÓN DE LOS FIELES</h3>
-      ${renewed ? rat('renewedPrayers') : `<div class="liturgical-text-block">${BCPEucharist.PRAYERS_OF_THE_PEOPLE}</div>`}
+      ${renewed ? BCPHolyWeek.render('renewedPrayers', '', null, null, { sinTitulo: true, sin: conExhortacion ? [] : [RUBRICA_EXHORTACION] }) : `<div class="liturgical-text-block">${BCPEucharist.PRAYERS_OF_THE_PEOPLE}</div>`}
     </div>`;
   const creedAndPrayersHtml = `<div class="mass-section">
       <h3 class="section-title">✠ EL CREDO NICENO</h3>
       ${renewed ? rat('renewedCreed') : `<div class="liturgical-text-block">${BCPEucharist.CREED}</div>`}
     </div>
 
-    ${prayersHtml}`;
+    ${prayersHtml(!penitential)}`;
 
   // Las cuatro lecturas del día (primera, salmo, segunda, Evangelio). Las usa la Liturgia de la Palabra y, el Viernes y el
   // Sábado Santo, el rito propio, donde sustituyen al marcador LECTURAS de holyweek-data.js.
@@ -465,6 +532,9 @@ function buildLiturgyHTML(d) {
       ${d.secondReading && d.readings && d.readings.second ? fmtReading(translateBibleReference(d.readings.second), d.secondReading, 'second') : ''}
       ${d.gospel && d.readings ? fmtReading(translateBibleReference(d.readings.gospel), d.gospel, 'gospel') : '<p class="rubric">[Evangelio no especificado para este día]</p>'}`;
 
+  // Liturgia de las Palmas: de las tres citas del libro sale solo el Evangelio del año que toca, con su texto.
+  const leerPalmas = ref => (isPalm && ref === palmGospel(d.dayInfo).ref && d.vigilTexts && d.vigilTexts[ref]) ? fmtReading(translateBibleReference(ref), d.vigilTexts[ref], 'palmas') : '';
+
   // Viernes y Sábado Santo: el libro no celebra la Eucaristía esos días; tienen su rito propio (holyweek.js, texto del
   // libro en español). El Sábado Santo añade la Gran Vigilia Pascual, que SÍ lleva Eucaristía (la primera de Pascua).
   const noEucharist = noEucharistNotice(d.dayInfo);
@@ -484,11 +554,11 @@ function buildLiturgyHTML(d) {
     </div>
     <div class="mass-section vigil-section">
       <h3 class="section-title main-section">✠ EL SERVICIO DE LAS LECTURAS</h3>
-      ${BCPHolyWeek.render('easterVigilReadings', '', leerVigilia)}
+      ${BCPHolyWeek.render('easterVigilReadings', '', leerVigilia, null, { sinTitulo: true })}
     </div>
     <div class="mass-section vigil-section">
       <h3 class="section-title main-section">✠ LA ACLAMACIÓN PASCUAL Y LA PALABRA</h3>
-      ${BCPHolyWeek.render('easterVigilWord', '', leerVigilia)}
+      ${BCPHolyWeek.render('easterVigilWord', '', leerVigilia, null, { sinTitulo: true })}
     </div>
     <!-- Tras el Sermón, uno de los tres ritos que el libro permite (l. 15643-15654): sin candidatos, la Renovación de los Votos
          Bautismales; si solo hay Bautismos, el Santo Bautismo «comenzando con la Exhortación»; si hay Bautismos y
@@ -499,11 +569,10 @@ function buildLiturgyHTML(d) {
       : d.baptism === 'baptismConf' ? `<h3 class="section-title main-section">✠ EL SANTO BAUTISMO CON CONFIRMACIÓN, RECEPCIÓN Y REAFIRMACIÓN</h3>
       ${BCPHolyWeek.render('easterVigilBaptismConf')}
       ${BCPHolyWeek.render('easterVigilContinues')}`
-      : `<h3 class="section-title main-section">✠ RENOVACIÓN DE LOS VOTOS BAUTISMALES</h3>
-      ${BCPHolyWeek.render('easterVigilRenewal')}
+      : `${BCPHolyWeek.render('easterVigilRenewal')}
       ${BCPHolyWeek.render('easterVigilContinues')}`}
     </div>
-    ${d.baptism === 'baptism' ? '' : prayersHtml}
+    ${d.baptism === 'baptism' ? '' : prayersHtml(false)}
     ${eucharistEndHtml({ preface: BCPPropers.PREFACES.easter, vigil: true, sinConfesion: d.baptism === 'baptism' })}`;
     return `
   <div class="liturgy-document">
@@ -571,7 +640,7 @@ function buildLiturgyHTML(d) {
       <div class="liturgical-text-block">${BCPEucharist.OFFERTORY_SENTENCE}</div>
     </div>
 
-    ${prayersHtml}
+    ${prayersHtml(true)}
 
     <div class="mass-section">
       <h3 class="section-title">✠ LA EXHORTACIÓN</h3>
@@ -622,7 +691,7 @@ function buildLiturgyHTML(d) {
     </div>
 
     <div class="mass-section">
-      <h3 class="section-title">✠ GLORIA IN EXCELSIS</h3>
+      <h3 class="section-title">✠ EL GLORIA EN LAS ALTURAS</h3>
       ${gloria1662}
     </div>
 
@@ -644,7 +713,7 @@ function buildLiturgyHTML(d) {
     ${isPalm ? `<!-- ═══════════════ LITURGIA DE LAS PALMAS ═══════════════ -->
     <div class="mass-section">
       <h3 class="section-title main-section">✠ DOMINGO DE RAMOS</h3>
-      ${BCPHolyWeek.render('palmSundayPalms')}
+      ${BCPHolyWeek.render('palmSundayPalms', '', leerPalmas, null, { evangelista: palmGospel(d.dayInfo).evangelista })}
     </div>` : ''}
 
     <!-- ═══════════════ RITOS INICIALES ═══════════════ -->
@@ -686,7 +755,7 @@ function buildLiturgyHTML(d) {
       <h4 class="section-title">${d.trisagion ? 'EL TRISAGIO' : 'KYRIE'}</h4>
       <div class="liturgical-text-block">${d.trisagion ? BCPEucharist.TRISAGION : BCPEucharist.KYRIE}</div>
 
-      ${penitential ? '' : `<h4 class="section-title">GLORIA IN EXCELSIS</h4>
+      ${penitential ? '' : `<h4 class="section-title">EL GLORIA EN LAS ALTURAS</h4>
       ${shouldOmitGloria(d.dayInfo)
         ? `<p class="rubric">${gloriaOmittedRubric(d.dayInfo)}</p>`
         : `<div class="liturgical-text-block">${BCPEucharist.GLORIA}</div>`}`}
@@ -722,12 +791,12 @@ function buildLiturgyHTML(d) {
       <p class="rubric">Siguiendo el Sermón, cuando ha precedido la Liturgia de las Palmas, el Credo de Nicea y las Oraciones del Pueblo pueden omitirse en la Eucaristía.</p>
     </div>` : isAsh ? `<div class="mass-section">
       <h3 class="section-title main-section">✠ SALMO PENITENCIAL E IMPOSICIÓN DE LA CENIZA</h3>
-      ${BCPHolyWeek.render('ashWednesdayAshes')}
+      ${BCPHolyWeek.render('ashWednesdayAshes', '', null, null, { sinTitulo: true })}
     </div>
 
     <div class="mass-section">
       <h3 class="section-title main-section">✠ CONFESIÓN Y LETANÍA DE PENITENCIA</h3>
-      ${BCPHolyWeek.render('ashWednesdayConfession')}
+      ${BCPHolyWeek.render('ashWednesdayConfession', '', null, null, { sinTitulo: true })}
     </div>
 
     <div class="mass-section">
@@ -744,6 +813,49 @@ function buildLiturgyHTML(d) {
 // ══════════════════════════════════════════════════════════════════════════
 //  CONTROLADOR UI
 // ══════════════════════════════════════════════════════════════════════════
+// Los días con rito propio en el libro: el orden de la liturgia (Penitencial, 1662) no se les aplica.
+const DIAS_CON_RITO_PROPIO = { palmSunday: 'El Domingo de Ramos', ashWednesday: 'El Miércoles de Ceniza', maundyThursday: 'El Jueves Santo', goodFriday: 'El Viernes Santo', holySaturday: 'El Sábado Santo' };
+
+// Qué desplegables tienen efecto un día, con la forma y el orden pedidos (decisión del usuario, 2026-11-27: la pantalla no
+// debe dejar elegida una opción que la liturgia no lleva). Son las mismas condiciones que aplica buildLiturgyHTML;
+// test-bcp2019.js 17 comprueba que lo que aquí no se puede elegir no cambia nada y lo que sí, cambia.
+function opcionesDelDia(dayInfo, form, opening) {
+  const propio = DIAS_CON_RITO_PROPIO[dayInfo.key];
+  const forma = dayInfo.key !== 'goodFriday';          // el Viernes Santo no hay Eucaristía
+  const orden = !propio;
+  const orden1662 = orden && form !== 'renewed';
+  const apertura = !orden || (opening === 'order1662' && !orden1662) ? 'standard' : opening;
+  const kyrie = (!propio || dayInfo.key === 'maundyThursday') && apertura !== 'order1662';   // el Jueves Santo conserva el Kyrie
+  const avisos = [];
+  if (propio) avisos.push(`${propio} tiene su rito propio en el libro: el orden de la liturgia no se cambia${kyrie ? '' : ' y no hay opción de Kyrie o Trisagio'}.${forma ? '' : ' No hay Eucaristía, así que tampoco se elige la forma.'}`);
+  else if (form === 'renewed') avisos.push('El orden de 1662 es solo del Texto Estándar Anglicano.');
+  else if (apertura === 'order1662') avisos.push('En el orden de 1662 no hay Kyrie ni Trisagio: el pueblo responde a cada mandamiento del Decálogo.');
+  return { forma, orden, orden1662, apertura, kyrie, vigilia: dayInfo.key === 'holySaturday', avisos };
+}
+
+// Pone los desplegables de acuerdo con el día y la forma. Lo que la persona eligió se recuerda (dataset.elegido) y vuelve
+// cuando otra fecha lo permite.
+function actualizarOpciones() {
+  const val = document.getElementById('date-picker').value;
+  const date = new Date(val + 'T12:00:00');
+  const formEl = document.getElementById('form-select'), ordenEl = document.getElementById('opening-select');
+  const kyrieEl = document.getElementById('kyrie-select'), vigiliaEl = document.getElementById('vigil-select');
+  if (!val || isNaN(date.getTime()) || !formEl || !ordenEl || !kyrieEl || !vigiliaEl) return;
+  for (const el of [ordenEl, kyrieEl]) if (!el.dataset.elegido) el.dataset.elegido = el.value;
+  const o = opcionesDelDia(BCPCalendar.getDay(date), formEl.value, ordenEl.dataset.elegido);
+  formEl.disabled = !o.forma;
+  ordenEl.disabled = !o.orden;
+  const opcion1662 = ordenEl.querySelector('option[value="order1662"]');
+  if (opcion1662) opcion1662.disabled = !o.orden1662;
+  ordenEl.value = o.apertura;
+  kyrieEl.disabled = !o.kyrie;
+  kyrieEl.value = o.kyrie ? kyrieEl.dataset.elegido : 'kyrie';
+  const grupoVigilia = vigiliaEl.closest('.control-group');
+  if (grupoVigilia) grupoVigilia.classList.toggle('hidden', !o.vigilia);
+  const aviso = document.getElementById('options-note');
+  if (aviso) { aviso.textContent = o.avisos.join(' '); aviso.classList.toggle('hidden', !o.avisos.length); }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Fecha local (toISOString() usa UTC y por la tarde/noche en América da el
   // día siguiente).
@@ -758,8 +870,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Librito y el Word, que parten del mismo estado) seguían con la opción anterior mientras el selector decía otra.
   for (const id of ['date-picker', 'form-select', 'opening-select', 'kyrie-select', 'vigil-select']) {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', regenerarSiHayLiturgia);
+    if (el) el.addEventListener('change', () => {
+      if (id === 'opening-select' || id === 'kyrie-select') el.dataset.elegido = el.value;
+      actualizarOpciones();   // primero los desplegables quedan coherentes; con eso se vuelve a generar
+      regenerarSiHayLiturgia();
+    });
   }
+  actualizarOpciones();
 });
 
 // `currentMassState` vale null MIENTRAS genera, así que no sirve para saber si hay liturgia en pantalla: de eso se encarga
